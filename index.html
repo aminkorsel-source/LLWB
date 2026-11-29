@@ -48,7 +48,7 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-o
 .chips{display:flex;gap:6px;overflow-x:auto;width:100%;padding-bottom:2px}.chips button{white-space:nowrap;font-size:13px;padding:6px 9px}
 .vod{margin:10px 12px;padding:12px;background:var(--accbg);border-radius:10px;font-size:15px;line-height:1.55}.vod small{display:block;color:var(--mute);margin:4px 0}
 .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.t.hit{border-bottom:1px dotted var(--acc)}u.end{text-decoration:none;color:var(--acc);font-weight:700}
+.t{cursor:pointer}.t.hit{border-bottom:1px dotted var(--acc)}u.end{text-decoration:none;color:var(--acc);font-weight:700}
 .rom{font-size:.72em;color:var(--mute);font-family:system-ui,sans-serif;line-height:1.4}
 .hide-id .v:not(.rev) .id,.hide-ko .v:not(.rev) .ko{filter:blur(7px)}
 .v.rd{border-left:4px solid var(--acc)}
@@ -85,6 +85,7 @@ textarea.q{margin-top:10px}
   <div class="tabs" role="tablist">
     <button role="tab" id="tko" aria-selected="true">한국어</button>
     <button role="tab" id="tid" aria-selected="false">Indonesia</button>
+    <button role="tab" id="tgram" aria-selected="false">Tata Bahasa</button>
     <button role="tab" id="tdict" aria-selected="false">Kamus</button>
     <button role="tab" id="tcmp" aria-selected="false">Banding</button>
     <button role="tab" id="tref" aria-selected="false">Terkait</button>
@@ -206,7 +207,7 @@ const rom=s=>[...s].map(c=>{const n=c.charCodeAt(0)-44032;if(n<0||n>11171)return
 /* kamus: pencarian kata */
 const VL={};Object.keys(LANGS).forEach(l=>VL[l]=[].concat(...Object.values(VOCAB).map(a=>a[l]||[])));const KOV=VL.ko,IDV=VL.id;
 function find(l,t){if(!t)return;const k=t.toLowerCase();if(l==='ko')return VL.ko.find(x=>t.startsWith(x[0].replace(/하?다$/,'')));if(l==='id')return VL.id.find(x=>k.startsWith(x[0].toLowerCase()));return (VL[l]||[]).find(x=>x[0].toLowerCase()===k.replace(/^(l|d|j|qu|n)['’]/,''))}
-function words(text,l){if(l==='ja'||l==='zh'){const ws=VL[l].map(x=>x[0]).sort((a,b)=>b.length-a.length);let o='',i=0;while(i<text.length){const w=ws.find(x=>text.startsWith(x,i));if(w&&(l===LA||CMAP[l+':'+w])){o+='<span class="t hit" data-l="'+l+'" data-w="'+esc(w)+'">'+esc(w)+'</span>';i+=w.length}else{o+=esc(text[i]);i++}}return o}return text.split(/(\s+)/).map(t=>{if(/^\s*$/.test(t))return t;const c=t.replace(/[.,;:!?¿¡«»“”]/g,'');let h=esc(t);
+function words(text,l){if(l==='ja'||l==='zh'){const ws=VL[l].map(x=>x[0]).sort((a,b)=>b.length-a.length);let o='',i=0;while(i<text.length){const w=ws.find(x=>text.startsWith(x,i));if(w&&(l===LA||CMAP[l+':'+w])){o+='<span class="t hit" data-l="'+l+'" data-w="'+esc(w)+'">'+esc(w)+'</span>';i+=w.length}else{const ch=text[i];o+=/[\u3040-\u30FF\u4E00-\u9FFF]/.test(ch)?'<span class="t" data-l="'+l+'" data-w="'+esc(ch)+'">'+esc(ch)+'</span>':esc(ch);i++}}return o}return text.split(/(\s+)/).map(t=>{if(/^\s*$/.test(t))return t;const c=t.replace(/[.,;:!?¿¡«»“”]/g,'');let h=esc(t);
   if(l==='ko'&&S.end)h=h.replace(/(시니라|심이니라|이니라|니라|으리로다|리로다|하사|시니|이라)$/,'<u class="end">$1</u>');
   return '<span class="t'+(hitOK(l,c)?' hit':'')+'" data-l="'+l+'" data-w="'+esc(c)+'">'+h+'</span>'}).join('')}
 
@@ -441,24 +442,24 @@ function vod(){const d=new Date(),i=Math.floor((d-new Date(d.getFullYear(),0,0))
   $('rem').onclick=async()=>{if(!('Notification' in window)){toast('Pengingat terjadwal butuh versi Android');return}const p=await Notification.requestPermission();if(p==='granted'){new Notification(tr('Ayat hari ini'),{body:v.ref+' — '+v[LA]});toast('Aktif selama halaman terbuka.')}}}
 $('list').onclick=e=>{const v=e.target.closest('.v');if(!v)return;
   if(S.hide){const col=e.target.closest(S.hide==1?'.id':'.ko');if(col&&!v.classList.contains('rev')){v.classList.add('rev');return}}
-  cur=+v.dataset.i;sel(cur);const t=e.target.closest('.t.hit');
+  cur=+v.dataset.i;sel(cur);const t=e.target.closest('.t');
   if(t){$('sheet').classList.remove('open');wordPop(t.dataset.l,t.dataset.w)}else{$('wp').classList.remove('on');openSheet()}};
 
 /* popup kata */
 function wordPop(l,w){const e=find(l,w),k=l!=='id',left=l===LA;wp={l,e,w};
   const c=e&&CMAP[l+':'+e[0]],eq=c&&CONC[c][LA];
-  $('wp').innerHTML=e?'<b>'+esc(e[0])+'</b> '+(k&&e[1]?'<small>'+esc(e[1])+'</small> ':'')+(hj(e[0])?'<span class="hj">'+hj(e[0])+'</span>':'')+'<div>'+(left?esc(gl(l,e,LB)):esc(LANGS[LA].n)+': '+esc(eq||gl(l,e,LA)))+'</div><div class="row"><button data-a="say">🔊</button>'+(left?'<button data-a="add">+ Kartu</button>':'')+'<button data-a="open">Ayat</button><button data-a="x">Tutup</button></div>':'<b>'+esc(w)+'</b><div>Belum ada di kamus contoh.</div><div class="row"><button data-a="x">Tutup</button></div>';
+  if(e)$('wp').innerHTML='<b>'+esc(e[0])+'</b> '+(k&&e[1]?'<small>'+esc(e[1])+'</small> ':'')+(hj(e[0])?'<span class="hj">'+hj(e[0])+'</span>':'')+'<div>'+(left?esc(gl(l,e,LB)):esc(LANGS[LA].n)+': '+esc(eq||gl(l,e,LA)))+'</div><div class="row"><button data-a="say">🔊</button>'+(left?'<button data-a="add">+ Kartu</button>':'')+'<button data-a="open">Ayat</button><button data-a="x">Tutup</button></div>';else autoPop(l,w);
   $('wp').classList.add('on')}
 $('wp').onclick=e=>{const a=e.target.dataset.a;if(!a)return;
-  if(a==='say')say(wp.e[0],LANGS[wp.l].t);
-  if(a==='add')addCard(wp.l,wp.e);
+  if(a==='say')say(wp.e?wp.e[0]:wp.w,LANGS[wp.l].t);
+  if(a==='add'){if(wp.auto){if(!wp.m){toast('Arti belum ditemukan');return}const k=wp.l+wp.w;if(deck[k])toast('Sudah ada di kartu');else{deck[k]={l:wp.l,a:wp.w,b:wp.l==='ko'?rom(wp.w):'',c:wp.m,box:0,due:today()};save();toast('Ditambahkan ke kartu')}}else addCard(wp.l,wp.e)}
   if(a==='open')openSheet();
   if(a!=='say'&&a!=='add')$('wp').classList.remove('on')};
 function addCard(l,e){const k=l+e[0];if(deck[k]){toast('Sudah ada di kartu');return}deck[k]={l,a:e[0],b:l!=='id'?e[1]:'',c:gl(l,e,LB),box:0,due:today()};save();toast('Ditambahkan ke kartu')}
 
 /* panel ayat */
-function openSheet(){$('tko').textContent=LANGS[LA].n;$('tid').textContent=LANGS[LB].n;$('si').textContent='🔊 '+LANGS[LB].n;$('sk').textContent='🔊 '+LANGS[LA].n;['ko','id','dict','cmp','ref'].forEach(x=>$('t'+x).setAttribute('aria-selected',x===tab));const v=BIBLE[cur];$('ref').textContent=v.ref;
-  if(tab==='dict')dict();else if(tab==='cmp')cmp();else if(tab==='ref')refs();else{const g=gnotes(v,tab==='ko'?LA:LB);
+function openSheet(){$('tko').textContent=LANGS[LA].n;$('tid').textContent=LANGS[LB].n;$('si').textContent='🔊 '+LANGS[LB].n;$('sk').textContent='🔊 '+LANGS[LA].n;['ko','id','gram','dict','cmp','ref'].forEach(x=>$('t'+x).setAttribute('aria-selected',x===tab));const v=BIBLE[cur];$('ref').textContent=v.ref;
+  if(tab==='dict')dict();else if(tab==='gram')gram();else if(tab==='cmp')cmp();else if(tab==='ref')refs();else{const g=gnotes(v,tab==='ko'?LA:LB);
     $('notes').innerHTML=gnote()+g.map(n=>'<div class="g"><h3>'+n.t+'</h3><p>'+n.e+'</p><ul>'+n.x.map(x=>'<li>'+x[0]+(x[1]?' <i>— '+x[1]+'</i>':'')+'</li>').join('')+'</ul></div>').join('')}
   $('fav').textContent=prog.fav[v.ref]?'★ Tersimpan':'☆ Simpan';$('rd').textContent=prog.read[v.ref]?'✓ Sudah dibaca':'Tandai dibaca';
   $('slow').textContent=S.slow?'🐢 Lambat':'🐇 Normal';$('note').value=prog.notes[v.ref]||'';$('sheet').classList.add('open')}
@@ -469,8 +470,8 @@ function list(){const t=q.trim().toLowerCase(),seen={};
   rows=rows.filter(r=>{const k=r.l+r.a;if(seen[k])return false;seen[k]=1;return !t||(r.a+' '+r.b+' '+r.c+' '+hj(r.a)).toLowerCase().includes(t)});
   $('dl').innerHTML=rows.length?rows.map((r,i)=>'<div class="w"><div class="a"><span class="tag">'+r.l.toUpperCase()+'</span>'+esc(r.a)+(r.b?'<small>'+esc(r.b)+'</small>':'')+(hj(r.a)?'<small>'+hj(r.a)+'</small>':'')+'</div><div class="c">'+esc(r.c)+' <button class="add" data-r="'+i+'">+</button></div></div>').join(''):'<p class="hint">Kata tidak ditemukan di kamus.</p>'}
 $('notes').onclick=e=>{const r=e.target.dataset.r,g=e.target.dataset.go;if(r!=null)addCard(rows[r].l,rows[r].e);if(g){const i=BIBLE.findIndex(b=>b.ref===g);if(i>=0){go(i);openSheet()}}};
-function setTab(t){tab=t;['ko','id','dict','cmp','ref'].forEach(x=>$('t'+x).setAttribute('aria-selected',x===t));openSheet()}
-$('tko').onclick=()=>setTab('ko');$('tid').onclick=()=>setTab('id');$('tdict').onclick=()=>setTab('dict');$('tcmp').onclick=()=>setTab('cmp');$('tref').onclick=()=>setTab('ref');
+function setTab(t){tab=t;['ko','id','gram','dict','cmp','ref'].forEach(x=>$('t'+x).setAttribute('aria-selected',x===t));openSheet()}
+$('tko').onclick=()=>setTab('ko');$('tid').onclick=()=>setTab('id');$('tgram').onclick=()=>setTab('gram');$('tdict').onclick=()=>setTab('dict');$('tcmp').onclick=()=>setTab('cmp');$('tref').onclick=()=>setTab('ref');
 $('close').onclick=()=>$('sheet').classList.remove('open');
 $('sk').onclick=()=>say(txt(BIBLE[cur],LA),LANGS[LA].t);$('si').onclick=()=>say(txt(BIBLE[cur],LB),LANGS[LB].t);
 $('slow').onclick=()=>{S.slow=S.slow?0:1;save();openSheet()};
@@ -544,6 +545,47 @@ function ensureCur(){[LA,LB].forEach(l=>{const x=cvr(l);if(x&&x.repo)ensure(x)})
 async function ensure(x){if(x.loaded||x.busy)return;x.busy=1;try{const k='bib:'+x.file+':'+(x.sha||'');let vs=await idbGet(k);if(!vs||typeof vs!=='object'||!Object.keys(vs).length){toast('Memuat '+x.name+'…');const r=await fetch('bibles/'+encodeURIComponent(x.file));if(!r.ok)throw 0;const o=pRows(await r.text());if(!o.length)throw 0;vs={};o.forEach(r=>{vs[BK[r[0]]+' '+r[1]+':'+r[2]]=String(r[3]).replace(/\s+/g,' ').trim()});idbSet(k,vs)}x.verses=vs;x.loaded=1;addRefs();fillSel();render()}catch(e){toast('Gagal memuat '+x.name+' (format file?)')}x.busy=0}
 async function listRepo(){let names=LS.g('rl',null);try{const ow=location.hostname.split('.')[0],rp=location.pathname.split('/')[1],r=await fetch('https://api.github.com/repos/'+ow+'/'+rp+'/contents/bibles');if(!r.ok)throw 0;names=(await r.json()).filter(f=>f.type==='file'&&/\.(xml|json|csv|tsv|txt)$/i.test(f.name)&&!/^(index|list)\.json$/i.test(f.name)).map(f=>({n:f.name,s:f.sha}));LS.s('rl',names)}catch(e){try{const r=await fetch('bibles/list.json');if(r.ok)names=await r.json()}catch(e2){}}return names||[]}
 async function initRepo(){const names=await listRepo();names.forEach(f=>{const n=typeof f==='string'?f:f.n,sha=typeof f==='string'?'':f.s;if(BUILTIN.some(x=>x.file===n))return;const b=n.replace(/\.[^.]+$/,''),m=b.match(/^([a-z]{2})[_-](.+)$/i),ok=m&&LANGS[m[1].toLowerCase()],lang=ok?m[1].toLowerCase():(/[\uAC00-\uD7A3]/.test(b)?'ko':'id'),rest=ok?m[2]:b;BUILTIN.push({lang,code:rest.split('_')[0]||rest,name:rest.replace(/_/g,' '),repo:1,file:n,sha,verses:{}})});fillVer();ensureCur()}
+
+/* ===== kata apa pun: arti online + tata bahasa otomatis ===== */
+const GLC={ko:'ko',id:'id',en:'en',ja:'ja',zh:'zh-CN',es:'es',fr:'fr',tl:'tl'};
+const PKO=/(으로|에서|에게|은|는|이|가|을|를|에|의|와|과|도|만|로)$/;
+async function mt(q,from,to){const k='tr:'+from+to+':'+q,c=LS.g(k,null);if(c)return c;const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(q)+'&langpair='+from+'|'+to),j=await r.json(),t=((j.responseData||{}).translatedText||'').trim();if(!t||/QUERY LENGTH|MYMEMORY|INVALID/i.test(t))return'';LS.s(k,t);return t}
+function autoPop(l,w){const to=l===LA?LB:LA,stem=l==='ko'&&w.length>2?w.replace(PKO,''):w,q=stem.length>=1?stem:w;wp={l,e:null,w,auto:1,m:''};
+ const g='https://translate.google.com/?sl='+GLC[l]+'&tl='+GLC[to]+'&text='+encodeURIComponent(w)+'&op=translate',nv=l==='ko'?'<a href="https://korean.dict.naver.com/koidict/#/search?query='+encodeURIComponent(q)+'" target="_blank" rel="noopener"><button>Naver</button></a>':'';
+ $('wp').innerHTML='<b>'+esc(w)+'</b> '+(l==='ko'?'<small>'+esc(rom(w))+'</small> ':'')+(q!==w?'<small>dasar: '+esc(q)+'</small>':'')+'<div id="wtr">Mencari arti…</div><div class="row"><button data-a="say">🔊</button><button data-a="add">+ Kartu</button><a href="'+g+'" target="_blank" rel="noopener"><button>Google</button></a>'+nv+'<button data-a="x">Tutup</button></div>';
+ $('wp').classList.add('on');
+ mt(q,GLC[l],GLC[to]).then(t=>{if(wp.w!==w)return;wp.m=t;const e=$('wtr');if(e)e.textContent=t?LANGS[to].n+': '+t:'Arti tidak ditemukan. Coba tombol Google.'}).catch(()=>{const e=$('wtr');if(e&&wp.w===w)e.textContent='Perlu internet untuk mencari arti kata ini.'})}
+const GR={ko:[
+['이/가 — partikel subjek',/^[가-힣]{2,}[이가]$/,'Menandai pelaku/subjek kalimat. 이 setelah huruf mati, 가 setelah huruf hidup.',[['친구가 와요.','Teman datang.']]],
+['은/는 — partikel topik',/^[가-힣]{2,}[은는]$/,'Menandai topik atau kontras ("adapun ..."). 은 setelah huruf mati, 는 setelah huruf hidup.',[['저는 학생이에요.','Saya adalah pelajar.']]],
+['을/를 — partikel objek',/^[가-힣]{2,}[을를]$/,'Menandai objek yang dikenai pekerjaan. 을 setelah huruf mati, 를 setelah huruf hidup.',[['밥을 먹어요.','Saya makan nasi.']]],
+['에 / 에서 / 에게',/^[가-힣]{2,}(에서|에게|에)$/,'에 = pada/ke/di (waktu, tujuan); 에서 = dari/di (tempat kegiatan); 에게 = kepada.',[['학교에 가요.','Saya pergi ke sekolah.']]],
+['의 — kepemilikan',/^[가-힣]{2,}의$/,'A의 B = B milik A.',[['친구의 집','rumah teman']]],
+['와/과 — dan, dengan',/^[가-힣]{2,}[와과]$/,'와 setelah huruf hidup, 과 setelah huruf mati.',[['친구와 같이 가요.','Pergi bersama teman.']]],
+['으로/로 — arah, cara',/^[가-힣]{2,}(으로|로)$/,'Arah ("ke"), alat/cara ("dengan"), atau perubahan jadi.',[['버스로 가요.','Pergi naik bus.']]],
+['도 / 만',/^[가-힣]{2,}[도만]$/,'도 = juga; 만 = hanya.',[['저도 가요.','Saya juga pergi.']]],
+['-시- — honorifik',/(시니라|시니|시며|시고|시면|시는|시던|시사|시다|셨[가-힣]*|세요|십니다)$/,'-시- menghormati subjek (Allah, guru, orang tua).',[['선생님이 오세요.','Guru datang (hormat).']]],
+['-았/었/했 — masa lampau',/^[가-힣]*(았|었|였|했)[가-힣]*$/,'Menyatakan perbuatan yang sudah terjadi.',[['어제 갔어요.','Kemarin saya pergi.']]],
+['-니라 / -리로다 — gaya kuno',/(니라|리로다|으리로다|로다|도다)$/,'Akhiran bergaya kuno/narasi pada terjemahan Alkitab lama.',[['…이니라','…adalah (gaya kuno)']]],
+['-고 — dan, lalu',/^[가-힣]{2,}고$/,'Menyambung dua kegiatan: "dan/lalu".',[['먹고 자요.','Makan lalu tidur.']]],
+['않다 / 못 — negasi',/^(않|아니|못하)[가-힣]*$/,'Pola ...지 않다 = tidak; 못 = tidak bisa.',[['가지 않아요.','Saya tidak pergi.']]],
+['-려고 — tujuan',/[가-힣]려(고|는)?$/,'Menyatakan niat atau tujuan: "supaya / hendak".',[['공부하려고 해요.','Saya berniat belajar.']]]],
+id:[
+['di- — pasif',/^(?!dia|diri|dini|dinding|dingin|dimana)di[a-z-]{4,}$/,'di- + kata kerja = kalimat pasif (objek jadi fokus).',[['Buku itu dibaca Ani.','그 책은 아니가 읽었어요.']]],
+['ber- — verba',/^(?!berapa|berkat)ber[a-z-]{3,}$/,'ber- membentuk kata kerja (melakukan/memiliki).',[['Anak itu bermain.','아이가 놀아요.']]],
+['me- — verba aktif',/^(?!mereka|meski|mengapa|melainkan|menurut|memang)(meng|meny|men|mem|me)[a-z-]{3,}$/,'me- membentuk kata kerja aktif: baca → membaca.',[['Ibu menulis surat.','엄마가 편지를 써요.']]],
+['ter- — tak sengaja / paling',/^(?!terhadap|terima)ter[a-z-]{3,}$/,'ter- = tidak sengaja, sudah dalam keadaan, atau paling.',[['Pintu terbuka.','문이 열려 있어요.']]],
+['ke-...-an — kata benda',/^ke[a-z-]{2,}an$/,'Konfiks ke-an membentuk kata benda: kurang → kekurangan.',[['kesehatan','건강']]],
+['-lah / -kah — penegas',/^(?!salah|tanah|sudah|telah|pernah|rumah|indah|kisah|darah|ibadah|mudah|marah|sampah|sejarah|gelisah|berkah|hadiah|megah|ramah|lemah|murah|susah|resah)[a-z]{3,}(lah|kah)$/,'-lah menekankan kata; -kah menandai pertanyaan.',[['Dialah guruku.','그분이 내 선생님이에요.']]],
+['-ku / -mu / -nya — milik',/^(?!aku$|kamu$|buku$|suku$|laku$|baku$|paku$|tamu$|ibu$)[a-z]{3,}(ku|mu|nya)$/,'Akhiran kepemilikan: -ku = milikku, -mu = milikmu, -nya = miliknya.',[['Rumahku besar.','내 집은 커요.']]],
+['yang — penjelas',/^yang$/,'yang menghubungkan kata benda dengan penjelasnya.',[['Buku yang baru.','새 책']]],
+['akan — masa depan',/^akan$/,'Masa depan; dalam bahasa lama juga penanda objek ("percaya akan Dia").',[['Saya akan pergi.','저는 갈 거예요.']]],
+['tidak / bukan / jangan — negasi',/^(tidak|tak|takkan|bukan|jangan)$/,'tidak = untuk kata kerja/sifat; bukan = untuk kata benda; jangan = larangan.',[['Saya tidak tahu.','저는 몰라요.']]],
+['sudah / telah / belum',/^(sudah|telah|belum)$/,'Penanda "sudah" atau "belum" terjadi.',[['Saya sudah makan.','저는 먹었어요.']]],
+['Kata penghubung',/^(supaya|agar|sehingga|melainkan|karena|sebab|tetapi|tapi|jika|bila|maka|bahwa|ketika)$/,'supaya/agar = tujuan; sehingga = akibat; karena/sebab = alasan; melainkan = tetapi (setelah negasi); jika = syarat.',[['Saya belajar supaya lulus.','저는 합격하려고 공부해요.']]],
+['-kan — menyebabkan',/^(?!bukan|ikan)[a-z]{4,}kan$/,'Akhiran -kan: membuat sesuatu terjadi / untuk orang lain.',[['Ibu membacakan cerita.','엄마가 이야기를 읽어 줘요.']]]]};
+function autoGram(l,t){const tk=String(t||'').toLowerCase().split(/\s+/).map(x=>x.replace(/[.,;:!?¿¡«»“”"'()\[\]]/g,'')).filter(Boolean);return(GR[l]||[]).map(r=>{const f=[...new Set(tk.filter(w=>r[1].test(w)))];return f.length?{t:r[0],e:r[2],x:r[3],f:f.slice(0,6).join(', ')}:null}).filter(Boolean)}
+function gram(){const v=BIBLE[cur];let h='';[LA,LB].forEach(l=>{const own=gnotes(v,l),seen=new Set(own.map(n=>n.t)),all=own.concat(autoGram(l,txt(v,l)).filter(n=>!seen.has(n.t)));h+='<div class="g"><h3>'+LANGS[l].n+'</h3>'+(all.map(n=>'<div class="g"><h3>'+n.t+'</h3><p>'+n.e+'</p>'+(n.f?'<p class="hint">Ditemukan: '+esc(n.f)+'</p>':'')+'<ul>'+n.x.map(x=>'<li>'+x[0]+(x[1]?' <i>— '+x[1]+'</i>':'')+'</li>').join('')+'</ul></div>').join('')||'<p class="hint">Catatan tata bahasa otomatis tersedia untuk Korea dan Indonesia. Ketuk kata di ayat untuk melihat artinya.</p>')+'</div>'});$('notes').innerHTML=h}
 function impFile(fn,s){s=s.replace(/^\uFEFF/,'');let jd=null,o=[];
  if(/^\s*[\[{]/.test(s)){try{jd=JSON.parse(s)}catch(e){toast('File .json rusak (bukan JSON yang valid)');return}}
  if(jd){const a=Array.isArray(jd)?jd:[jd];if(a.length&&a.every(x=>x&&x.lang&&x.code&&x.name&&x.verses&&typeof x.verses==='object'&&!Array.isArray(x.verses))){if(a.some(x=>!LANGS[x.lang]||BUILTIN.some(b=>b.code===x.code))){toast('Format file tidak sesuai');return}let n=0;a.forEach(x=>{regUV(x.lang,x.code,x.name,x.verses);n+=Object.keys(x.verses).length});done(n,a[0].name);return}jrows(jd,o)}
