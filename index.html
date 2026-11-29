@@ -94,7 +94,7 @@ textarea.q{margin-top:10px}
 </section>
 <section id="ov" hidden><div class="top"><span class="ref">Belajar</span><button id="ovx">Tutup</button></div>
   <div class="tabs" id="ovt"><button data-t="cards">Kartu</button><button data-t="quiz">Kuis</button><button data-t="prog">Progres</button><button data-t="ver">Versi</button></div><div id="ovb"></div></section>
-<input type="file" id="file" accept=".json,application/json" hidden>
+<input type="file" id="file" hidden>
 <div id="wp" aria-live="polite"></div><div id="toast"></div>
 
 <script>
@@ -232,6 +232,7 @@ function newVer(){const l=(prompt('Kode bahasa (id, ko, en, ja, zh, es, fr, tl)?
 function delVer(i){if(!confirm('Hapus versi ini beserta teksnya?'))return;UV.splice(+i,1);save();fillVer();render();ov()}
 function ver(){return '<div class="card"><b>Versi terpasang</b>'+BUILTIN.concat(UV).map((x,i)=>'<div class="w"><div class="a">'+esc(x.name)+'<small>'+x.lang.toUpperCase()+' · '+esc(x.code)+'</small></div><div class="c">'+(x.base?'bawaan':Object.keys(x.verses).length+' ayat <button data-a="dv" data-k="'+(i-BUILTIN.length)+'">Hapus</button>')+'</div></div>').join('')+'<div class="row"><button data-a="imp">📥 Impor file .json</button><button data-a="nv">+ Versi kosong</button></div></div>'+
 '<div class="card"><b>Format file impor</b><pre>{"lang":"id","code":"BIS","name":"Nama versi","verses":{"Yohanes 3:16":"teks ayat...","Mazmur 23:1":"teks ayat..."}}</pre><p class="hint">Kunci ayat harus sama dengan nama ayat di aplikasi.</p></div>'+
+'<div class="card"><b>Format yang bisa diimpor</b><p class="hint">.xml (Zefania / OSIS), .csv, .txt, atau .json. Bahasa dikenali otomatis; nama versi diambil dari nama file.</p></div>'+
 '<div class="card"><b>Soal lisensi</b><p class="hint">Versi bawaan dianggap domain publik (tetap periksa). Versi modern biasanya berhak cipta: impor hanya jika Anda berhak, dan jangan dirilis publik tanpa izin.</p></div>'}
 const RL={ko:'romanisasi',ja:'romaji',zh:'pinyin'};
 function reading(v,l){if(!S.rom)return '';const t=txt(v,l);if(!t)return '';
@@ -513,7 +514,37 @@ $('ovb').onclick=e=>{const a=e.target.dataset.a,o=e.target.dataset.o,g=e.target.
   if(a==='tm')prog.target=Math.max(1,prog.target-1);if(a==='tp')prog.target++;
   save();ov()};
 
-$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);d=Array.isArray(d)?d:[d];let n=0;d.forEach(x=>{if(!LANGS[x.lang]||!x.code||!x.name||typeof x.verses!=='object'||BUILTIN.some(b=>b.code===x.code))throw 0;UV=UV.filter(u=>!(u.lang===x.lang&&u.code===x.code));UV.push({lang:x.lang,code:String(x.code),name:String(x.name),verses:x.verses});S.vv[x.lang]=String(x.code);n+=Object.keys(x.verses).length});addRefs();save();fillVer();fillSel();render();ov();toast(n+' ayat cocok dengan data aplikasi')}catch(err){toast('Format file tidak sesuai')}};r.readAsText(f);e.target.value=''};
+const EN66='Genesis,Exodus,Leviticus,Numbers,Deuteronomy,Joshua,Judges,Ruth,1 Samuel,2 Samuel,1 Kings,2 Kings,1 Chronicles,2 Chronicles,Ezra,Nehemiah,Esther,Job,Psalms,Proverbs,Ecclesiastes,Song of Solomon,Isaiah,Jeremiah,Lamentations,Ezekiel,Daniel,Hosea,Joel,Amos,Obadiah,Jonah,Micah,Nahum,Habakkuk,Zephaniah,Haggai,Zechariah,Malachi,Matthew,Mark,Luke,John,Acts,Romans,1 Corinthians,2 Corinthians,Galatians,Ephesians,Philippians,Colossians,1 Thessalonians,2 Thessalonians,1 Timothy,2 Timothy,Titus,Philemon,Hebrews,James,1 Peter,2 Peter,1 John,2 John,3 John,Jude,Revelation'.split(','),
+KO66='창세기,출애굽기,레위기,민수기,신명기,여호수아,사사기,룻기,사무엘상,사무엘하,열왕기상,열왕기하,역대상,역대하,에스라,느헤미야,에스더,욥기,시편,잠언,전도서,아가,이사야,예레미야,예레미야애가,에스겔,다니엘,호세아,요엘,아모스,오바댜,요나,미가,나훔,하박국,스바냐,학개,스가랴,말라기,마태복음,마가복음,누가복음,요한복음,사도행전,로마서,고린도전서,고린도후서,갈라디아서,에베소서,빌립보서,골로새서,데살로니가전서,데살로니가후서,디모데전서,디모데후서,디도서,빌레몬서,히브리서,야고보서,베드로전서,베드로후서,요한일서,요한이서,요한삼서,유다서,요한계시록'.split(','),
+OS66='Gen,Exod,Lev,Num,Deut,Josh,Judg,Ruth,1Sam,2Sam,1Kgs,2Kgs,1Chr,2Chr,Ezra,Neh,Esth,Job,Ps,Prov,Eccl,Song,Isa,Jer,Lam,Ezek,Dan,Hos,Joel,Amos,Obad,Jonah,Mic,Nah,Hab,Zeph,Hag,Zech,Mal,Matt,Mark,Luke,John,Acts,Rom,1Cor,2Cor,Gal,Eph,Phil,Col,1Thess,2Thess,1Tim,2Tim,Titus,Phlm,Heb,Jas,1Pet,2Pet,1John,2John,3John,Jude,Rev'.split(',');
+const bnorm=s=>String(s).toLowerCase().replace(/[^a-z0-9\u3131-\uD7A3]/g,''),BNM={};
+[BK,EN66,KO66,OS66].forEach(a=>a.forEach((x,i)=>BNM[bnorm(x)]=i));Object.assign(BNM,{psalm:18,songofsongs:21,revelations:65,kisahrasul:43,hakim:6});
+function bidx(b){b=String(b==null?'':b).trim();if(/^\d+$/.test(b)){const n=+b;return n>=1&&n<=66?n-1:-1}const k=bnorm(b);return k in BNM?BNM[k]:-1}
+function jrows(d,o){if(Array.isArray(d)){d.forEach((x,i)=>{if(!x||typeof x!=='object')return;if(Array.isArray(x.chapters)){let b=bidx(x.name||x.abbrev||x.book);if(b<0&&d.length===66)b=i;if(b>=0)x.chapters.forEach((ch,ci)=>Array.isArray(ch)&&ch.forEach((t,vi)=>typeof t==='string'&&o.push([b,ci+1,vi+1,t])));return}
+ const b=bidx(x.book??x.book_name??x.bookname??x.b??x.name),c=+(x.chapter??x.c),v=+(x.verse??x.v??x.verse_number),t=x.text??x.t??x.content;if(b>=0&&c&&v&&t)o.push([b,c,v,t])});return}
+ if(d&&typeof d==='object'){if(Array.isArray(d.verses))return jrows(d.verses,o);if(Array.isArray(d.books))return jrows(d.books,o);
+  for(const k in d){const val=d[k];if(typeof val==='string'){const m=k.match(/^(.+?)\s*(\d+)\s*[:.]\s*(\d+)$/),b=m?bidx(m[1]):-1;if(b>=0)o.push([b,+m[2],+m[3],val])}
+  else if(val&&typeof val==='object'){const b=bidx(k);if(b>=0)for(const c in val)for(const v in val[c])if(typeof val[c][v]==='string')o.push([b,+c,+v,val[c][v]])}}}}
+function xrows(s,o){const x=new DOMParser().parseFromString(s,'text/xml');if(x.getElementsByTagName('parsererror').length)return;
+ const L=n=>n.localName.toLowerCase(),at=(e,...a)=>{for(const k of a){const v=e.getAttribute(k);if(v)return v}return''},all=[...x.getElementsByTagName('*')];
+ all.forEach(e=>{if(L(e)==='verse'&&e.getAttribute('osisID')){const m=e.getAttribute('osisID').split(' ')[0].match(/^([^.]+)\.(\d+)\.(\d+)/),t=e.textContent.trim(),b=m?bidx(m[1]):-1;if(b>=0&&t)o.push([b,+m[2],+m[3],t])}});
+ if(o.length)return;
+ all.filter(e=>/^(biblebook|book)$/.test(L(e))).forEach(bk=>{let b=bidx(at(bk,'bnumber','number','n'));if(b<0)b=bidx(at(bk,'bname','name','bsname','id'));if(b<0)return;
+  [...bk.children].filter(c=>L(c)==='chapter').forEach((ch,ci)=>{const c=+(at(ch,'cnumber','number','n')||ci+1);[...ch.children].filter(e=>/^(vers|verse)$/.test(L(e))).forEach((ve,vi)=>{const v=+(at(ve,'vnumber','number','n')||vi+1),t=ve.textContent.trim();if(t)o.push([b,c,v,t])})})})}
+function trows(s,o){s.split(/\r?\n/).forEach(l=>{if(!l.trim())return;let m=l.match(/^\s*"?([^",\t]+?)"?\s*[,\t;]\s*"?(\d+)"?\s*[,\t;]\s*"?(\d+)"?\s*[,\t;]\s*(.+)$/);if(!m)m=l.match(/^\s*(.+?)\s*(\d+)\s*[:.]\s*(\d+)\s*[\t ,|]\s*(.+)$/);
+ if(m){const b=bidx(m[1]),t=m[4].replace(/^"|"$/g,'').trim();if(b>=0&&t)o.push([b,+m[2],+m[3],t])}})}
+function guessLang(o){const t=o.slice(0,300).map(r=>r[3]).join(''),n=t.length||1,c=re=>(t.match(re)||[]).length;if(c(/[\uAC00-\uD7A3]/g)/n>.2)return'ko';if(c(/[\u3040-\u30FF]/g)/n>.1)return'ja';if(c(/[\u4E00-\u9FFF]/g)/n>.2)return'zh';return''}
+function regUV(lang,code,name,verses){UV=UV.filter(u=>!(u.lang===lang&&u.code===String(code)));UV.push({lang,code:String(code),name:String(name),verses});S.vv[lang]=String(code)}
+function done(n,name){addRefs();save();fillVer();fillSel();render();ov();toast(n+' ayat diimpor: '+name)}
+function impFile(fn,s){s=s.replace(/^\uFEFF/,'');let jd=null,o=[];
+ if(/^\s*[\[{]/.test(s)){try{jd=JSON.parse(s)}catch(e){toast('File .json rusak (bukan JSON yang valid)');return}}
+ if(jd){const a=Array.isArray(jd)?jd:[jd];if(a.length&&a.every(x=>x&&x.lang&&x.code&&x.name&&x.verses&&typeof x.verses==='object'&&!Array.isArray(x.verses))){if(a.some(x=>!LANGS[x.lang]||BUILTIN.some(b=>b.code===x.code))){toast('Format file tidak sesuai');return}let n=0;a.forEach(x=>{regUV(x.lang,x.code,x.name,x.verses);n+=Object.keys(x.verses).length});done(n,a[0].name);return}jrows(jd,o)}
+ else if(/^\s*</.test(s))xrows(s,o);else trows(s,o);
+ if(!o.length){toast('Tidak ada ayat terbaca. Format file belum dikenali');return}
+ let lang=guessLang(o);if(!lang){lang=(prompt('Bahasa file ini? Ketik kode: id, en, es, fr, tl, ja, zh, ko','id')||'').trim().toLowerCase();if(!LANGS[lang]){toast('Impor dibatalkan');return}}
+ const name=fn.replace(/\.[^.]+$/,'').trim()||'Versi';let code=name.replace(/[^A-Za-z0-9\u00C0-\uD7A3]/g,'').slice(0,8)||'V';if(BUILTIN.some(b=>b.code===code))code+='2';
+ const vs={};o.forEach(r=>{vs[BK[r[0]]+' '+r[1]+':'+r[2]]=String(r[3]).replace(/\s+/g,' ').trim()});regUV(lang,code,name,vs);done(Object.keys(vs).length,name)}
+$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>{try{impFile(f.name,String(r.result))}catch(err){toast('Gagal membaca file ini')}};r.readAsText(f)};
 document.documentElement.style.setProperty('--fs',fs+'px');
 addRefs();fillLang();fillVer();fillSel();render();initUI();loadUV();
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
