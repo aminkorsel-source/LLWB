@@ -77,7 +77,7 @@ textarea.q{margin-top:10px}
 <div class="cols"><span id="cK"></span><span id="cI"></span></div>
 <p class="hint">Ketuk kata untuk artinya, atau ayat untuk tata bahasa. Offline.</p>
 <main id="list"></main>
-<p class="status">Data contoh: 3 ayat. Data tersimpan di perangkat ini. Tambahkan ayat lain di bagian DATA pada file ini.</p>
+<p class="status">Data contoh: 3 ayat. Alkitab lengkap: Belajar › Versi › Impor file .json. Data tersimpan di perangkat ini.</p>
 
 <section id="sheet" aria-live="polite">
   <div class="top"><span class="ref" id="ref"></span><button id="close">Tutup</button></div>
@@ -182,10 +182,13 @@ Object.values(VOCAB).forEach(a=>['en','es','fr'].forEach(l=>(a[l]||[]).forEach(x
 const HANJA={'천지':'天地','영생':'永生','세상':'世上','창조':'創造','독생자':'獨生子','멸망':'滅亡','목자':'牧者','태초':'太初','부족':'不足'};
 const $=id=>document.getElementById(id);
 const LS={g(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},s(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let cur=0,tab='ko',q='',rows=[],wp=null,fc=null,showA=false,Z=null,ovt='cards',UV=LS.g('uv',[]),fs=LS.g('fs',17),
+let cur=0,tab='ko',q='',rows=[],wp=null,fc=null,showA=false,Z=null,ovt='cards',UV=[],UVL=false,fs=LS.g('fs',17),
 S=LS.g('set',{hide:0,rom:0,end:1,slow:0}),deck=LS.g('deck',{}),prog=LS.g('prog',{read:{},fav:{},notes:{},days:{},target:3});
 const IV=[0,1,3,7,14,30];S.vi=S.vi||'TL';S.vv=S.vv||{ko:S.vk||'KRV'};S.vv.id=S.vv.id||S.vi;S.la=S.la||'ko';S.lb=S.lb||'id';if(S.la===S.lb)S.lb=S.la==='id'?'ko':'id';let LA=S.la,LB=S.lb;
-const save=()=>{LS.s('uv',UV);LS.s('set',S);LS.s('deck',deck);LS.s('prog',prog);LS.s('fs',fs)};
+const IDB={db:null,open(){return this.db||(this.db=new Promise((ok,no)=>{try{const r=indexedDB.open('llwb',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}}))}};
+function idbSet(k,v){IDB.open().then(d=>d.transaction('kv','readwrite').objectStore('kv').put(v,k)).catch(()=>LS.s(k,v))}
+function idbGet(k){return IDB.open().then(d=>new Promise((ok,no)=>{const r=d.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})).catch(()=>LS.g(k,undefined))}
+const save=()=>{if(UVL)idbSet('uv',UV);LS.s('set',S);LS.s('deck',deck);LS.s('prog',prog);LS.s('fs',fs)};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const dkey=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const today=()=>dkey(new Date());
@@ -414,21 +417,29 @@ const REFSEN={
 const EL=()=>LB==='id'?'id':'en';
 function gnotes(v,l){const a=v['g'+l]||[];if(EL()==='id')return a;const en=(GEN[v.ref]||{})[l];return en?a.map((n,i)=>en[i]?{t:en[i][0],e:en[i][1],x:n.x.map((p,j)=>[p[0],l==='en'?'':(en[i][2][j]!==undefined?en[i][2][j]:p[1])])}:n):a}
 /* daftar ayat */
-function sel(i){document.querySelectorAll('.v').forEach((e,k)=>e.classList.toggle('on',k===i))}
+const BK='Kejadian,Keluaran,Imamat,Bilangan,Ulangan,Yosua,Hakim-hakim,Rut,1 Samuel,2 Samuel,1 Raja-raja,2 Raja-raja,1 Tawarikh,2 Tawarikh,Ezra,Nehemia,Ester,Ayub,Mazmur,Amsal,Pengkhotbah,Kidung Agung,Yesaya,Yeremia,Ratapan,Yehezkiel,Daniel,Hosea,Yoel,Amos,Obaja,Yunus,Mikha,Nahum,Habakuk,Zefanya,Hagai,Zakharia,Maleakhi,Matius,Markus,Lukas,Yohanes,Kisah Para Rasul,Roma,1 Korintus,2 Korintus,Galatia,Efesus,Filipi,Kolose,1 Tesalonika,2 Tesalonika,1 Timotius,2 Timotius,Titus,Filemon,Ibrani,Yakobus,1 Petrus,2 Petrus,1 Yohanes,2 Yohanes,3 Yohanes,Yudas,Wahyu'.split(',');
+const BIG=()=>BIBLE.length>200,chap=r=>r.replace(/:\d+$/,'');
+function ord(r){const m=r.match(/^(.*) (\d+):(\d+)/);if(!m)return[999,0,0];const b=BK.indexOf(m[1]);return[b<0?999:b,+m[2],+m[3]]}
+function addRefs(){const s=new Set(BIBLE.map(b=>b.ref)),R=BIBLE[cur]&&BIBLE[cur].ref;let n=0;UV.forEach(u=>Object.keys(u.verses).forEach(r=>{if(!s.has(r)){s.add(r);n++;BIBLE.push({ref:r,ko:'',id:'',gko:[],gid:[]})}}));if(n){BIBLE.sort((a,b)=>{const x=ord(a.ref),y=ord(b.ref);return x[0]-y[0]||x[1]-y[1]||x[2]-y[2]});cur=Math.max(0,BIBLE.findIndex(b=>b.ref===R))}}
+function fillSel(){const e=$('sel');e.innerHTML='';const big=BIG();let p='';BIBLE.forEach((v,i)=>{const c=chap(v.ref);if(big){if(c===p)return;p=c}const o=document.createElement('option');o.value=i;o.textContent=big?c:v.ref;e.appendChild(o)});syncSel()}
+function syncSel(){const e=$('sel');if(e&&BIBLE[cur])e.value=BIG()?BIBLE.findIndex(b=>chap(b.ref)===chap(BIBLE[cur].ref)):cur}
+function go(i){cur=i;render();syncSel()}
+function loadUV(){idbGet('uv').then(v=>{if(!(Array.isArray(v)&&v.length))v=LS.g('uv',[]);if(Array.isArray(v)&&v.length){UV=v;addRefs();fillVer();fillSel();render()}}).finally(()=>{UVL=true})}
+function sel(i){document.querySelectorAll('.v').forEach(e=>e.classList.toggle('on',+e.dataset.i===i))}
 function render(){
   $('list').className=S.hide==1?'hide-id':S.hide==2?'hide-ko':'';
-  $('list').innerHTML=BIBLE.map((v,i)=>'<div class="v'+(i===cur?' on':'')+(prog.read[v.ref]?' rd':'')+'" data-i="'+i+'"><div class="ko"><b>'+v.ref.split(' ').pop()+(prog.fav[v.ref]?'★':'')+(REFS[v.ref]?'🔗':'')+'</b>'+show(v,LA)+reading(v,LA)+'</div><div class="id">'+show(v,LB)+reading(v,LB)+'</div></div>').join('');
+  $('list').innerHTML=BIBLE.map((v,i)=>BIG()&&chap(v.ref)!==chap(BIBLE[cur].ref)?'':'<div class="v'+(i===cur?' on':'')+(prog.read[v.ref]?' rd':'')+'" data-i="'+i+'"><div class="ko"><b>'+v.ref.split(' ').pop()+(prog.fav[v.ref]?'★':'')+(REFS[v.ref]?'🔗':'')+'</b>'+show(v,LA)+reading(v,LA)+'</div><div class="id">'+show(v,LB)+reading(v,LB)+'</div></div>').join('');
   $('cHide').textContent='Tebak: '+['off','sembunyi kanan','sembunyi kiri'][S.hide];
   $('cRom').textContent='Bacaan: '+(!S.rom?'off':(RL[LA]||RL[LB])?(S.rom==2&&(LA==='ja'||LB==='ja')?'kana + romaji':(RL[LA]||RL[LB])):'huruf Latin');$('cEnd').textContent='Warna akhiran: '+(S.end?'on':'off');$('cK').textContent=LANGS[LA].n+' ('+cvr(LA).name+')';$('cI').textContent=LANGS[LB].n+' ('+cvr(LB).name+')';
-  vod();
+  vod();syncSel();
 }
 function vod(){const d=new Date(),i=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5)%BIBLE.length,v=BIBLE[i];
   $('vod').innerHTML='<b>Ayat hari ini · '+v.ref+'</b><div class="ko">'+esc(v[LA])+'</div><div>'+esc(v[LB])+'</div><small>Pola tata bahasa: '+esc(v['g'+LA][0].t)+'</small><div class="row"><button id="vo">Buka</button><button id="rem">🔔 Pengingat</button></div>';
-  $('vo').onclick=()=>{cur=i;$('sel').value=i;sel(i);openSheet()};
+  $('vo').onclick=()=>{go(i);openSheet()};
   $('rem').onclick=async()=>{if(!('Notification' in window)){toast('Pengingat terjadwal butuh versi Android');return}const p=await Notification.requestPermission();if(p==='granted'){new Notification(tr('Ayat hari ini'),{body:v.ref+' — '+v[LA]});toast('Aktif selama halaman terbuka.')}}}
 $('list').onclick=e=>{const v=e.target.closest('.v');if(!v)return;
   if(S.hide){const col=e.target.closest(S.hide==1?'.id':'.ko');if(col&&!v.classList.contains('rev')){v.classList.add('rev');return}}
-  cur=+v.dataset.i;$('sel').value=cur;sel(cur);const t=e.target.closest('.t.hit');
+  cur=+v.dataset.i;sel(cur);const t=e.target.closest('.t.hit');
   if(t){$('sheet').classList.remove('open');wordPop(t.dataset.l,t.dataset.w)}else{$('wp').classList.remove('on');openSheet()}};
 
 /* popup kata */
@@ -455,7 +466,7 @@ function list(){const t=q.trim().toLowerCase(),seen={};
   src.forEach(a=>{(a[LA]||[]).forEach(x=>rows.push({l:LA,a:x[0],b:x.length>2?x[1]:'',c:gl(LA,x,LB),e:x}))});
   rows=rows.filter(r=>{const k=r.l+r.a;if(seen[k])return false;seen[k]=1;return !t||(r.a+' '+r.b+' '+r.c+' '+hj(r.a)).toLowerCase().includes(t)});
   $('dl').innerHTML=rows.length?rows.map((r,i)=>'<div class="w"><div class="a"><span class="tag">'+r.l.toUpperCase()+'</span>'+esc(r.a)+(r.b?'<small>'+esc(r.b)+'</small>':'')+(hj(r.a)?'<small>'+hj(r.a)+'</small>':'')+'</div><div class="c">'+esc(r.c)+' <button class="add" data-r="'+i+'">+</button></div></div>').join(''):'<p class="hint">Kata tidak ditemukan di kamus.</p>'}
-$('notes').onclick=e=>{const r=e.target.dataset.r,g=e.target.dataset.go;if(r!=null)addCard(rows[r].l,rows[r].e);if(g){const i=BIBLE.findIndex(b=>b.ref===g);if(i>=0){cur=i;$('sel').value=i;sel(i);openSheet()}}};
+$('notes').onclick=e=>{const r=e.target.dataset.r,g=e.target.dataset.go;if(r!=null)addCard(rows[r].l,rows[r].e);if(g){const i=BIBLE.findIndex(b=>b.ref===g);if(i>=0){go(i);openSheet()}}};
 function setTab(t){tab=t;['ko','id','dict','cmp','ref'].forEach(x=>$('t'+x).setAttribute('aria-selected',x===t));openSheet()}
 $('tko').onclick=()=>setTab('ko');$('tid').onclick=()=>setTab('id');$('tdict').onclick=()=>setTab('dict');$('tcmp').onclick=()=>setTab('cmp');$('tref').onclick=()=>setTab('ref');
 $('close').onclick=()=>$('sheet').classList.remove('open');
@@ -466,8 +477,7 @@ $('rd').onclick=()=>{const r=BIBLE[cur].ref,k=today();if(prog.read[r]){delete pr
 $('note').oninput=e=>{prog.notes[BIBLE[cur].ref]=e.target.value;save()};
 
 /* pengaturan */
-BIBLE.forEach((v,i)=>{const o=document.createElement('option');o.value=i;o.textContent=v.ref;$('sel').appendChild(o)});
-$('sel').onchange=e=>{cur=+e.target.value;sel(cur);document.querySelectorAll('.v')[cur].scrollIntoView({block:'center'})};
+$('sel').onchange=e=>{go(+e.target.value);const o=document.querySelector('.v.on');if(o)o.scrollIntoView({block:'center'})};
 function size(d){fs=Math.min(26,Math.max(13,fs+d));document.documentElement.style.setProperty('--fs',fs+'px');save()}
 $('minus').onclick=()=>size(-1);$('plus').onclick=()=>size(1);
 $('cHide').onclick=()=>{S.hide=(S.hide+1)%3;save();render()};
@@ -503,9 +513,9 @@ $('ovb').onclick=e=>{const a=e.target.dataset.a,o=e.target.dataset.o,g=e.target.
   if(a==='tm')prog.target=Math.max(1,prog.target-1);if(a==='tp')prog.target++;
   save();ov()};
 
-$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);d=Array.isArray(d)?d:[d];let n=0;d.forEach(x=>{if(!LANGS[x.lang]||!x.code||!x.name||typeof x.verses!=='object'||BUILTIN.some(b=>b.code===x.code))throw 0;UV=UV.filter(u=>!(u.lang===x.lang&&u.code===x.code));UV.push({lang:x.lang,code:String(x.code),name:String(x.name),verses:x.verses});n+=Object.keys(x.verses).filter(k=>BIBLE.some(v=>v.ref===k)).length});save();fillVer();render();ov();toast(n+' ayat cocok dengan data aplikasi')}catch(err){toast('Format file tidak sesuai')}};r.readAsText(f);e.target.value=''};
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);d=Array.isArray(d)?d:[d];let n=0;d.forEach(x=>{if(!LANGS[x.lang]||!x.code||!x.name||typeof x.verses!=='object'||BUILTIN.some(b=>b.code===x.code))throw 0;UV=UV.filter(u=>!(u.lang===x.lang&&u.code===x.code));UV.push({lang:x.lang,code:String(x.code),name:String(x.name),verses:x.verses});S.vv[x.lang]=String(x.code);n+=Object.keys(x.verses).length});addRefs();save();fillVer();fillSel();render();ov();toast(n+' ayat cocok dengan data aplikasi')}catch(err){toast('Format file tidak sesuai')}};r.readAsText(f);e.target.value=''};
 document.documentElement.style.setProperty('--fs',fs+'px');
-fillLang();fillVer();render();initUI();
+addRefs();fillLang();fillVer();fillSel();render();initUI();loadUV();
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
