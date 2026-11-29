@@ -549,8 +549,12 @@ async function initRepo(){const names=await listRepo();names.forEach(f=>{const n
 /* ===== kata apa pun: arti online + tata bahasa otomatis ===== */
 const GLC={ko:'ko',id:'id',en:'en'};
 const PKO=/(으로|에서|에게|은|는|이|가|을|를|에|의|와|과|도|만|로)$/;
-async function mt(q,from,to){const k='tr:'+from+to+':'+q,c=LS.g(k,null);if(c)return c;const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(q)+'&langpair='+from+'|'+to),j=await r.json(),t=((j.responseData||{}).translatedText||'').trim();if(!t||/QUERY LENGTH|MYMEMORY|INVALID/i.test(t))return'';LS.s(k,t);return t}
-function autoPop(l,w){const to=l===LA?LB:LA,stem=l==='ko'&&w.length>2?w.replace(PKO,''):w,q=stem.length>=1?stem:w;wp={l,e:null,w,auto:1,m:''};
+function koStem(w){const m=w.match(/^([가-힣]+)하(?:시|셨)?(?:니라|리로다|으리로다|시니|니|며|고|사|여서|여|면|는|던|였다|했다|한다|합니다)$/);if(m)return m[1]+'하다';return w.length>2?w.replace(PKO,''):w}
+async function mt(q,from,to){const k='tr2:'+from+to+':'+q,c=LS.g(k,null);if(c)return c;let t='';
+ try{const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl='+from+'&tl='+to+'&dt=t&dt=bd&q='+encodeURIComponent(q)),j=await r.json();t=((j[0]||[]).map(x=>x[0]).join('')||'').trim();if(t){const m=t.toLowerCase(),alt=[...new Set((j[1]||[]).slice(0,3).flatMap(e=>(e[1]||[]).slice(0,4)))].filter(x=>x.toLowerCase()!==m).slice(0,4);if(alt.length)t+=' · '+alt.join(', ')}}catch(e){t=''}
+ if(!t){const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(q)+'&langpair='+from+'|'+to),j=await r.json();t=((j.responseData||{}).translatedText||'').trim();if(/QUERY LENGTH|MYMEMORY|INVALID/i.test(t))t=''}
+ if(t)LS.s(k,t);return t}
+function autoPop(l,w){const to=l===LA?LB:LA,stem=l==='ko'?koStem(w):w,q=stem.length>=1?stem:w;wp={l,e:null,w,auto:1,m:''};
  const g='https://translate.google.com/?sl='+GLC[l]+'&tl='+GLC[to]+'&text='+encodeURIComponent(w)+'&op=translate',nv=l==='ko'?'<a href="https://korean.dict.naver.com/koidict/#/search?query='+encodeURIComponent(q)+'" target="_blank" rel="noopener"><button>Naver</button></a>':'';
  $('wp').innerHTML='<b>'+esc(w)+'</b> '+(l==='ko'?'<small>'+esc(rom(w))+'</small> ':'')+(q!==w?'<small>dasar: '+esc(q)+'</small>':'')+'<div id="wtr">Mencari arti…</div><div class="row"><button data-a="say">🔊</button><button data-a="add">+ Kartu</button><a href="'+g+'" target="_blank" rel="noopener"><button>Google</button></a>'+nv+'<button data-a="x">Tutup</button></div>';
  $('wp').classList.add('on');
@@ -591,7 +595,7 @@ let AW=[],AM=[];
 function autoList(){const v=BIBLE[cur],ref=v.ref,seen={},ws=[];AW=ws;AM=[];String(txt(v,LA)||'').split(/\s+/).forEach(x=>{x=x.replace(/[.,;:!?¿¡«»“”"'()\[\]]/g,'');if(x&&!seen[x]){seen[x]=1;ws.push(x)}});
  if(!ws.length){$('dl').innerHTML='<p class="hint">Teks ayat belum dimuat.</p>';return}
  $('dl').innerHTML='<p class="hint">Arti dicari otomatis untuk semua kata ayat ini (butuh internet).</p>'+ws.map((w,i)=>'<div class="w"><div class="a"><span class="tag">'+LA.toUpperCase()+'</span>'+esc(w)+(LA==='ko'?'<small>'+esc(rom(w))+'</small>':'')+'</div><div class="c"><span id="al'+i+'">…</span> <button class="add" data-aw="'+i+'">+</button></div></div>').join('');
- (async()=>{for(let i=0;i<ws.length;i++){if(BIBLE[cur].ref!==ref||tab!=='dict')return;const w=ws[i],q=LA==='ko'&&w.length>2?w.replace(PKO,''):w;let m='';try{m=await mt(q||w,GLC[LA],GLC[LB])}catch(e){m='(perlu internet)'}const el=$('al'+i);if(el)el.textContent=m||'—';AM[i]=m}})()}
+ (async()=>{for(let i=0;i<ws.length;i++){if(BIBLE[cur].ref!==ref||tab!=='dict')return;const w=ws[i],q=LA==='ko'?koStem(w):w;let m='';try{m=await mt(q||w,GLC[LA],GLC[LB])}catch(e){m='(perlu internet)'}const el=$('al'+i);if(el)el.textContent=m||'—';AM[i]=m}})()}
 
 /* ===== nama kitab mengikuti bahasa antarmuka ===== */
 const BKN={id:BK,en:EN66,ko:KO66};
