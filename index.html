@@ -145,7 +145,7 @@ const VOCAB={
  id:[["dunia","세상"],["mengasihi","사랑하다"],["percaya","믿다"],["binasa","멸망하다"],["kekal","영원하다"],["tunggal","독생(자), 하나뿐인"]]}
 };
 /* ===== /DATA ===== */
-const LANGS={ko:{n:'한국어',t:'ko-KR'},en:{n:'English',t:'en-US'},ja:{n:'日本語',t:'ja-JP'},zh:{n:'中文',t:'zh-CN'},es:{n:'Español',t:'es-ES'},fr:{n:'Français',t:'fr-FR'},tl:{n:'Tagalog',t:'fil-PH'},id:{n:'Indonesia',t:'id-ID'}};
+const LANGS={ko:{n:'한국어',t:'ko-KR'},en:{n:'English',t:'en-US'},id:{n:'Indonesia',t:'id-ID'}};
 /* ===== EXTRA: bahasa lain (domain publik). g=[judul,penjelasan,[[contoh,arti]]]  v=[kata,bacaan,arti] ===== */
 const EXTRA={
 "Kejadian 1:1":{
@@ -185,7 +185,7 @@ const $=id=>document.getElementById(id);
 const LS={g(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},s(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let cur=0,tab='ko',q='',rows=[],wp=null,fc=null,showA=false,Z=null,ovt='cards',UV=[],UVL=false,fs=LS.g('fs',17),
 S=LS.g('set',{hide:0,rom:0,end:1,slow:0}),deck=LS.g('deck',{}),prog=LS.g('prog',{read:{},fav:{},notes:{},days:{},target:3});
-const IV=[0,1,3,7,14,30];S.vi=S.vi||'TL';S.vv=S.vv||{ko:S.vk||'KRV'};S.vv.id=S.vv.id||S.vi;S.la=S.la||'ko';S.lb=S.lb||'id';if(S.la===S.lb)S.lb=S.la==='id'?'ko':'id';let LA=S.la,LB=S.lb;
+const IV=[0,1,3,7,14,30];S.vi=S.vi||'TL';S.vv=S.vv||{ko:S.vk||'KRV'};S.vv.id=S.vv.id||S.vi;S.la=S.la||'ko';S.lb=S.lb||'id';if(S.la===S.lb)S.lb=S.la==='id'?'ko':'id';if(!LANGS[S.la])S.la='ko';if(!LANGS[S.lb])S.lb='id';if(S.la===S.lb)S.lb=S.la==='id'?'ko':'id';let LA=S.la,LB=S.lb;
 const IDB={db:null,open(){return this.db||(this.db=new Promise((ok,no)=>{try{const r=indexedDB.open('llwb',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}}))}};
 function idbSet(k,v){IDB.open().then(d=>d.transaction('kv','readwrite').objectStore('kv').put(v,k)).catch(()=>LS.s(k,v))}
 function idbGet(k){return IDB.open().then(d=>new Promise((ok,no)=>{const r=d.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})).catch(()=>LS.g(k,undefined))}
@@ -229,7 +229,7 @@ function fillVer(){[[LA,'vKo'],[LB,'vId']].forEach(([l,el])=>{const sl=$(el);sl.
 function gnote(){const t=tab==='ko'?LA:LB;return '<p class="hint">'+(EL()==='id'?'Penjelasan dalam bahasa Indonesia.':'Penjelasan dalam bahasa Inggris.')+'</p>'+(!cvr(t).base?'<p class="hint">Penjelasan mengacu pada teks versi bawaan.</p>':'')}
 function cmp(){const v=BIBLE[cur];$('notes').innerHTML=[LA,LB].map(l=>'<div class="g"><h3>'+LANGS[l].n+'</h3>'+vers(l).map(x=>{const t=x.base?v[l]:(x.verses[v.ref]||'');return '<p><b>'+esc(x.code)+'</b> '+(t?esc(t):'<i class="mute">(belum diisi)</i>')+'</p>'}).join('')+'</div>').join('')}
 $('ed').onclick=()=>{const r=BIBLE[cur].ref;let n=0;[LA,LB].forEach(l=>{const u=cvr(l);if(!u.base&&!u.repo){n++;const t=prompt('Teks '+u.name+' untuk '+r,u.verses[r]||'');if(t!==null)u.verses[r]=t.trim()}});if(!n){toast('Pilih versi buatan sendiri dulu (Belajar > Versi)');return}save();render();openSheet()};
-function newVer(){const l=(prompt('Kode bahasa (id, ko, en, ja, zh, es, fr, tl)?')||'').trim();if(!LANGS[l])return;const c=(prompt('Kode singkat (contoh: BIS)')||'').trim(),n=(prompt('Nama versi')||'').trim();if(!c||!n||BUILTIN.some(b=>b.code===c)||UV.some(u=>u.lang===l&&u.code===c)){toast('Kode kosong atau sudah dipakai');return}UV.push({lang:l,code:c,name:n,verses:{}});save();fillVer();ov()}
+function newVer(){const l=(prompt('Kode bahasa (id, ko, en)?')||'').trim();if(!LANGS[l])return;const c=(prompt('Kode singkat (contoh: BIS)')||'').trim(),n=(prompt('Nama versi')||'').trim();if(!c||!n||BUILTIN.some(b=>b.code===c)||UV.some(u=>u.lang===l&&u.code===c)){toast('Kode kosong atau sudah dipakai');return}UV.push({lang:l,code:c,name:n,verses:{}});save();fillVer();ov()}
 function delVer(i){if(!confirm('Hapus versi ini beserta teksnya?'))return;UV.splice(+i,1);save();fillVer();render();ov()}
 function ver(){return '<div class="card"><b>Versi terpasang</b>'+BUILTIN.concat(UV).map((x,i)=>'<div class="w"><div class="a">'+esc(x.name)+'<small>'+x.lang.toUpperCase()+' · '+esc(x.code)+'</small></div><div class="c">'+(x.base||x.repo?(x.repo?'dari GitHub':'bawaan'):Object.keys(x.verses).length+' ayat <button data-a="dv" data-k="'+(i-BUILTIN.length)+'">Hapus</button>')+'</div></div>').join('')+'<div class="row"><button data-a="imp">📥 Impor file .json</button><button data-a="nv">+ Versi kosong</button></div></div>'+
 '<div class="card"><b>Format file impor</b><pre>{"lang":"id","code":"BIS","name":"Nama versi","verses":{"Yohanes 3:16":"teks ayat...","Mazmur 23:1":"teks ayat..."}}</pre><p class="hint">Kunci ayat harus sama dengan nama ayat di aplikasi.</p></div>'+
@@ -253,7 +253,7 @@ function refs(){const a=REFS[BIBLE[cur].ref]||[];
   const sec=(t,n)=>a.some(x=>x[1]===t)?'<div class="g"><h3>'+n+'</h3>'+a.filter(x=>x[1]===t).map(x=>'<p><b>'+esc(x[0])+'</b> <span class="tag">'+TIPE[x[2]]+'</span><br>'+esc(EL()==='id'?x[3]:((REFSEN[BIBLE[cur].ref]||[])[a.indexOf(x)]||x[3]))+(BIBLE.some(b=>b.ref===x[0])?' <button class="add" data-go="'+esc(x[0])+'">Buka</button>':'')+'</p>').join('')+'</div>':'';
   $('notes').innerHTML=(a.length?'<p class="hint">Menurut tafsir umum; tafsir bisa berbeda. Baca ayatnya di Alkitab Anda.</p>':'<p class="hint">Belum ada rujukan untuk ayat ini.</p>')+sec('PL','Perjanjian Lama')+sec('PB','Perjanjian Baru')}
 /* ===== Terjemahan antarmuka: [Indonesia, 한국어, English, 日本語, 中文, Español, Français, Tagalog] ===== */
-const UIL=['id','ko','en','ja','zh','es','fr','tl'],UIN={id:'Indonesia',ko:'한국어',en:'English',ja:'日本語',zh:'中文',es:'Español',fr:'Français',tl:'Tagalog'};
+const UIL=['id','ko','en'],UIN={id:'Indonesia',ko:'한국어',en:'English'};
 const ROWS=[
 ["Ketuk kata untuk artinya, atau ayat untuk tata bahasa. Offline.","단어를 누르면 뜻, 구절을 누르면 문법이 나옵니다. 오프라인.","Tap a word for its meaning, or a verse for grammar. Offline.","単語をタップで意味、節をタップで文法。オフライン対応。","点按单词看词义，点按经文看语法。可离线使用。","Toca una palabra para ver su significado, o un versículo para la gramática. Sin conexión.","Touchez un mot pour son sens, ou un verset pour la grammaire. Hors ligne.","I-tap ang salita para sa kahulugan, o ang talata para sa balarila. Offline."],
 ["📚 Belajar","📚 학습","📚 Study","📚 学習","📚 学习","📚 Estudiar","📚 Étudier","📚 Mag-aral"],
@@ -336,7 +336,7 @@ function tr(s){const D=I18N[S.ui];if(!D)return s;if(D[s]!==undefined)return D[s]
 function walk(n){if(n.nodeType===3){const v=n.nodeValue,t=v.trim();if(t&&!(n.parentElement&&n.parentElement.closest('#list,#dl,.ko,.id,textarea,script,style'))){const r=tr(t);if(r!==t)n.nodeValue=v.replace(t,()=>r)}}
   else if(n.nodeType===1&&!/^(SCRIPT|STYLE|TEXTAREA|SELECT)$/.test(n.tagName)&&!(n.closest&&n.closest('#list,#dl'))){if(n.placeholder){const r=tr(n.placeholder);if(r!==n.placeholder)n.placeholder=r}n.childNodes.forEach(walk)}}
 const MO=new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(walk)));
-function initUI(){if(!S.ui){S.ui={ko:'ko',en:'en',ja:'ja',zh:'zh',es:'es',fr:'fr',fil:'tl',tl:'tl'}[(navigator.language||'id').slice(0,2)]||'id';save()}
+function initUI(){if(S.ui&&!UIL.includes(S.ui))S.ui=null;if(!S.ui){S.ui={ko:'ko',en:'en'}[(navigator.language||'id').slice(0,2)]||'id';save()}
   document.documentElement.lang=S.ui;const u=$('vUi');u.innerHTML=UIL.map(l=>'<option value="'+l+'">🌐 '+UIN[l]+'</option>').join('');u.value=S.ui;u.onchange=e=>{S.ui=e.target.value;save();location.reload()};
   if(I18N[S.ui]){walk(document.body);MO.observe(document.body,{childList:true,subtree:true})}}
 /* ===== KONSEP: kata yang sama maknanya antar bahasa (urutan: ko|en|ja|zh|es|fr|tl|id) ===== */
@@ -424,8 +424,8 @@ const BIG=()=>BIBLE.length>200,chap=r=>r.replace(/:\d+$/,'');
 function ord(r){const m=r.match(/^(.*) (\d+):(\d+)/);if(!m)return[999,0,0];const b=BK.indexOf(m[1]);return[b<0?999:b,+m[2],+m[3]]}
 function addRefs(){const s=new Set(BIBLE.map(b=>b.ref)),R=BIBLE[cur]&&BIBLE[cur].ref;let n=0;BUILTIN.concat(UV).forEach(u=>Object.keys(u.verses||{}).forEach(r=>{if(!s.has(r)){s.add(r);n++;BIBLE.push({ref:r,ko:'',id:'',gko:[],gid:[]})}}));if(n){BIBLE.sort((a,b)=>{const x=ord(a.ref),y=ord(b.ref);return x[0]-y[0]||x[1]-y[1]||x[2]-y[2]});cur=Math.max(0,BIBLE.findIndex(b=>b.ref===R))}}
 const bk=r=>r.replace(/ \d+:\d+$/,'');
-function fillSel(){const e=$('sel');e.innerHTML='';const big=BIG();let p='';BIBLE.forEach((v,i)=>{const k=big?bk(v.ref):v.ref;if(big){if(k===p)return;p=k}const o=document.createElement('option');o.value=i;o.textContent=k;e.appendChild(o)});$('selc').hidden=!big;syncSel()}
-function syncSel(){const e=$('sel'),c=$('selc');if(!e||!BIBLE[cur])return;if(!BIG()){e.value=cur;return}const B=bk(BIBLE[cur].ref);e.value=BIBLE.findIndex(b=>bk(b.ref)===B);c.innerHTML='';let p='';BIBLE.forEach((v,i)=>{if(bk(v.ref)!==B)return;const ch=chap(v.ref);if(ch===p)return;p=ch;const o=document.createElement('option');o.value=i;o.textContent='Pasal '+ch.split(' ').pop();c.appendChild(o)});c.value=BIBLE.findIndex(b=>chap(b.ref)===chap(BIBLE[cur].ref))}
+function fillSel(){const e=$('sel');e.innerHTML='';const big=BIG();let p='';BIBLE.forEach((v,i)=>{const k=big?bk(v.ref):v.ref;if(big){if(k===p)return;p=k}const o=document.createElement('option');o.value=i;o.textContent=big?bname(k):disp(k);e.appendChild(o)});$('selc').hidden=!big;syncSel()}
+function syncSel(){const e=$('sel'),c=$('selc');if(!e||!BIBLE[cur])return;if(!BIG()){e.value=cur;return}const B=bk(BIBLE[cur].ref);e.value=BIBLE.findIndex(b=>bk(b.ref)===B);c.innerHTML='';let p='';BIBLE.forEach((v,i)=>{if(bk(v.ref)!==B)return;const ch=chap(v.ref);if(ch===p)return;p=ch;const o=document.createElement('option');o.value=i;o.textContent=chl(ch.split(' ').pop());c.appendChild(o)});c.value=BIBLE.findIndex(b=>chap(b.ref)===chap(BIBLE[cur].ref))}
 function go(i){cur=i;render();syncSel()}
 function loadUV(){idbGet('uv').then(v=>{if(!(Array.isArray(v)&&v.length))v=LS.g('uv',[]);if(Array.isArray(v)&&v.length){UV=v;addRefs();fillVer();fillSel();render()}}).finally(()=>{UVL=true})}
 function sel(i){document.querySelectorAll('.v').forEach(e=>e.classList.toggle('on',+e.dataset.i===i))}
@@ -437,7 +437,7 @@ function render(){
   vod();syncSel();
 }
 function vod(){const d=new Date(),i=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5)%BIBLE.length,v=BIBLE[i];
-  $('vod').innerHTML='<b>Ayat hari ini · '+v.ref+'</b><div class="ko">'+esc(v[LA])+'</div><div>'+esc(v[LB])+'</div><small>Pola tata bahasa: '+esc(v['g'+LA][0].t)+'</small><div class="row"><button id="vo">Buka</button><button id="rem">🔔 Pengingat</button></div>';
+  $('vod').innerHTML='<b>Ayat hari ini · '+disp(v.ref)+'</b><div class="ko">'+esc(v[LA])+'</div><div>'+esc(v[LB])+'</div><small>Pola tata bahasa: '+esc(v['g'+LA][0].t)+'</small><div class="row"><button id="vo">Buka</button><button id="rem">🔔 Pengingat</button></div>';
   $('vo').onclick=()=>{go(i);openSheet()};
   $('rem').onclick=async()=>{if(!('Notification' in window)){toast('Pengingat terjadwal butuh versi Android');return}const p=await Notification.requestPermission();if(p==='granted'){new Notification(tr('Ayat hari ini'),{body:v.ref+' — '+v[LA]});toast('Aktif selama halaman terbuka.')}}}
 $('list').onclick=e=>{const v=e.target.closest('.v');if(!v)return;
@@ -458,7 +458,7 @@ $('wp').onclick=e=>{const a=e.target.dataset.a;if(!a)return;
 function addCard(l,e){const k=l+e[0];if(deck[k]){toast('Sudah ada di kartu');return}deck[k]={l,a:e[0],b:l!=='id'?e[1]:'',c:gl(l,e,LB),box:0,due:today()};save();toast('Ditambahkan ke kartu')}
 
 /* panel ayat */
-function openSheet(){$('tko').textContent=LANGS[LA].n;$('tid').textContent=LANGS[LB].n;$('si').textContent='🔊 '+LANGS[LB].n;$('sk').textContent='🔊 '+LANGS[LA].n;['ko','id','gram','dict','cmp','ref'].forEach(x=>$('t'+x).setAttribute('aria-selected',x===tab));const v=BIBLE[cur];$('ref').textContent=v.ref;
+function openSheet(){$('tko').textContent=LANGS[LA].n;$('tid').textContent=LANGS[LB].n;$('si').textContent='🔊 '+LANGS[LB].n;$('sk').textContent='🔊 '+LANGS[LA].n;['ko','id','gram','dict','cmp','ref'].forEach(x=>$('t'+x).setAttribute('aria-selected',x===tab));const v=BIBLE[cur];$('ref').textContent=disp(v.ref);
   if(tab==='dict')dict();else if(tab==='gram')gram();else if(tab==='cmp')cmp();else if(tab==='ref')refs();else{const g=gnotes(v,tab==='ko'?LA:LB);
     $('notes').innerHTML=gnote()+g.map(n=>'<div class="g"><h3>'+n.t+'</h3><p>'+n.e+'</p><ul>'+n.x.map(x=>'<li>'+x[0]+(x[1]?' <i>— '+x[1]+'</i>':'')+'</li>').join('')+'</ul></div>').join('')}
   $('fav').textContent=prog.fav[v.ref]?'★ Tersimpan':'☆ Simpan';$('rd').textContent=prog.read[v.ref]?'✓ Sudah dibaca':'Tandai dibaca';
@@ -535,7 +535,7 @@ function xrows(s,o){const x=new DOMParser().parseFromString(s,'text/xml');if(x.g
   [...bk.children].filter(c=>L(c)==='chapter').forEach((ch,ci)=>{const c=+(at(ch,'cnumber','number','n')||ci+1);[...ch.children].filter(e=>/^(vers|verse)$/.test(L(e))).forEach((ve,vi)=>{const v=+(at(ve,'vnumber','number','n')||vi+1),t=ve.textContent.trim();if(t)o.push([b,c,v,t])})})})}
 function trows(s,o){s.split(/\r?\n/).forEach(l=>{if(!l.trim())return;let m=l.match(/^\s*"?([^",\t]+?)"?\s*[,\t;]\s*"?(\d+)"?\s*[,\t;]\s*"?(\d+)"?\s*[,\t;]\s*(.+)$/);if(!m)m=l.match(/^\s*(.+?)\s*(\d+)\s*[:.]\s*(\d+)\s*[\t ,|]\s*(.+)$/);
  if(m){const b=bidx(m[1]),t=m[4].replace(/^"|"$/g,'').trim();if(b>=0&&t)o.push([b,+m[2],+m[3],t])}})}
-function guessLang(o){const t=o.slice(0,300).map(r=>r[3]).join(''),n=t.length||1,c=re=>(t.match(re)||[]).length;if(c(/[\uAC00-\uD7A3]/g)/n>.2)return'ko';if(c(/[\u3040-\u30FF]/g)/n>.1)return'ja';if(c(/[\u4E00-\u9FFF]/g)/n>.2)return'zh';return''}
+function guessLang(o){const t=o.slice(0,300).map(r=>r[3]).join(''),n=t.length||1,c=re=>(t.match(re)||[]).length;if(c(/[\uAC00-\uD7A3]/g)/n>.2)return'ko';return''}
 function regUV(lang,code,name,verses){UV=UV.filter(u=>!(u.lang===lang&&u.code===String(code)));UV.push({lang,code:String(code),name:String(name),verses});S.vv[lang]=String(code)}
 function done(n,name){addRefs();save();fillVer();fillSel();render();ov();toast(n+' ayat diimpor: '+name)}
 
@@ -547,7 +547,7 @@ async function listRepo(){let names=LS.g('rl',null);try{const ow=location.hostna
 async function initRepo(){const names=await listRepo();names.forEach(f=>{const n=typeof f==='string'?f:f.n,sha=typeof f==='string'?'':f.s;if(BUILTIN.some(x=>x.file===n))return;const b=n.replace(/\.[^.]+$/,''),m=b.match(/^([a-z]{2})[_-](.+)$/i),ok=m&&LANGS[m[1].toLowerCase()],lang=ok?m[1].toLowerCase():(/[\uAC00-\uD7A3]/.test(b)?'ko':'id'),rest=ok?m[2]:b;BUILTIN.push({lang,code:rest.split('_')[0]||rest,name:rest.replace(/_/g,' '),repo:1,file:n,sha,verses:{}})});fillVer();ensureCur()}
 
 /* ===== kata apa pun: arti online + tata bahasa otomatis ===== */
-const GLC={ko:'ko',id:'id',en:'en',ja:'ja',zh:'zh-CN',es:'es',fr:'fr',tl:'tl'};
+const GLC={ko:'ko',id:'id',en:'en'};
 const PKO=/(으로|에서|에게|은|는|이|가|을|를|에|의|와|과|도|만|로)$/;
 async function mt(q,from,to){const k='tr:'+from+to+':'+q,c=LS.g(k,null);if(c)return c;const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(q)+'&langpair='+from+'|'+to),j=await r.json(),t=((j.responseData||{}).translatedText||'').trim();if(!t||/QUERY LENGTH|MYMEMORY|INVALID/i.test(t))return'';LS.s(k,t);return t}
 function autoPop(l,w){const to=l===LA?LB:LA,stem=l==='ko'&&w.length>2?w.replace(PKO,''):w,q=stem.length>=1?stem:w;wp={l,e:null,w,auto:1,m:''};
@@ -592,12 +592,17 @@ function autoList(){const v=BIBLE[cur],ref=v.ref,seen={},ws=[];AW=ws;AM=[];Strin
  if(!ws.length){$('dl').innerHTML='<p class="hint">Teks ayat belum dimuat.</p>';return}
  $('dl').innerHTML='<p class="hint">Arti dicari otomatis untuk semua kata ayat ini (butuh internet).</p>'+ws.map((w,i)=>'<div class="w"><div class="a"><span class="tag">'+LA.toUpperCase()+'</span>'+esc(w)+(LA==='ko'?'<small>'+esc(rom(w))+'</small>':'')+'</div><div class="c"><span id="al'+i+'">…</span> <button class="add" data-aw="'+i+'">+</button></div></div>').join('');
  (async()=>{for(let i=0;i<ws.length;i++){if(BIBLE[cur].ref!==ref||tab!=='dict')return;const w=ws[i],q=LA==='ko'&&w.length>2?w.replace(PKO,''):w;let m='';try{m=await mt(q||w,GLC[LA],GLC[LB])}catch(e){m='(perlu internet)'}const el=$('al'+i);if(el)el.textContent=m||'—';AM[i]=m}})()}
+
+/* ===== nama kitab mengikuti bahasa antarmuka ===== */
+const BKN={id:BK,en:EN66,ko:KO66};
+const CHW={id:'Pasal',en:'Chapter',ko:'장'};
+const bname=b=>{const i=BK.indexOf(b),a=BKN[S.ui];return i>=0&&a&&a[i]?a[i]:b},disp=r=>r.replace(/^(.*?) (\d+:\d+)$/,(m,b,v)=>bname(b)+' '+v),chl=n=>S.ui==='ko'?n+CHW[S.ui]:(CHW[S.ui]||'Pasal')+' '+n;
 function impFile(fn,s){s=s.replace(/^\uFEFF/,'');let jd=null,o=[];
  if(/^\s*[\[{]/.test(s)){try{jd=JSON.parse(s)}catch(e){toast('File .json rusak (bukan JSON yang valid)');return}}
  if(jd){const a=Array.isArray(jd)?jd:[jd];if(a.length&&a.every(x=>x&&x.lang&&x.code&&x.name&&x.verses&&typeof x.verses==='object'&&!Array.isArray(x.verses))){if(a.some(x=>!LANGS[x.lang]||BUILTIN.some(b=>b.code===x.code))){toast('Format file tidak sesuai');return}let n=0;a.forEach(x=>{regUV(x.lang,x.code,x.name,x.verses);n+=Object.keys(x.verses).length});done(n,a[0].name);return}jrows(jd,o)}
  else if(/^\s*</.test(s))xrows(s,o);else trows(s,o);
  if(!o.length){toast('Tidak ada ayat terbaca. Format file belum dikenali');return}
- let lang=guessLang(o);if(!lang){lang=(prompt('Bahasa file ini? Ketik kode: id, en, es, fr, tl, ja, zh, ko','id')||'').trim().toLowerCase();if(!LANGS[lang]){toast('Impor dibatalkan');return}}
+ let lang=guessLang(o);if(!lang){lang=(prompt('Bahasa file ini? Ketik kode: id, ko, en','id')||'').trim().toLowerCase();if(!LANGS[lang]){toast('Impor dibatalkan');return}}
  const name=fn.replace(/\.[^.]+$/,'').trim()||'Versi';let code=name.replace(/[^A-Za-z0-9\u00C0-\uD7A3]/g,'').slice(0,8)||'V';if(BUILTIN.some(b=>b.code===code))code+='2';
  const vs={};o.forEach(r=>{vs[BK[r[0]]+' '+r[1]+':'+r[2]]=String(r[3]).replace(/\s+/g,' ').trim()});regUV(lang,code,name,vs);done(Object.keys(vs).length,name)}
 $('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>{try{impFile(f.name,String(r.result))}catch(err){toast('Gagal membaca file ini')}};r.readAsText(f)};
