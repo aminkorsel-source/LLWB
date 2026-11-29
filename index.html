@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#26307f">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Alkitab Multibahasa</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#1b1f33;--mute:#5d6480;--line:#dfe2ee;--acc:#2f3fa8;--accbg:#e8ebff;--ko:#1b1f33;--fs:17px}
+@media(prefers-color-scheme:dark){:root{--bg:#12141f;--card:#1b1e2d;--ink:#e8eaf5;--mute:#9aa1bd;--line:#2c3047;--acc:#9fb0ff;--accbg:#262b4a}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans KR","Malgun Gothic",sans-serif}
+body{padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 16px)}
+header{flex-wrap:wrap;position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 12px;display:flex;gap:8px;align-items:center;z-index:5}
+select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+select{flex:1;min-width:0}
+button{cursor:pointer}
+button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:0;padding:6px 12px;font-size:13px;color:var(--mute);font-weight:600}
+.v{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 12px 8px;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;cursor:pointer;font-size:var(--fs);line-height:1.6;width:calc(100% - 24px);text-align:left}
+.v.on{border-color:var(--acc);background:var(--accbg)}
+.v b{color:var(--acc);font-size:.75em;margin-right:4px}
+.v .ko{font-family:"Noto Serif KR","Batang",serif;line-height:1.75}
+.v .id{font-family:Georgia,"Times New Roman",serif}
+.hint{margin:4px 14px 12px;color:var(--mute);font-size:14px}
+#sheet{position:fixed;left:0;right:0;bottom:0;max-height:72vh;overflow:auto;background:var(--card);border-top:2px solid var(--acc);border-radius:16px 16px 0 0;padding:14px 16px calc(env(safe-area-inset-bottom) + 18px);transform:translateY(105%);transition:transform .25s;z-index:10;box-shadow:0 -8px 30px rgba(0,0,0,.18)}
+#sheet.open{transform:none}
+@media(prefers-reduced-motion:reduce){#sheet{transition:none}}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tabs button{flex:1}
+.tabs button[aria-selected=true]{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+.g{border-top:1px solid var(--line);padding:10px 0}
+.g h3{margin:0 0 4px;font-size:16px}
+.g p{margin:0 0 6px;line-height:1.55;font-size:15px}
+.g ul{margin:0;padding-left:18px}
+.g li{margin:3px 0;line-height:1.5;font-size:15px}
+.g li i{color:var(--mute)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.ref{font-weight:700}
+.q{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin-bottom:6px}
+.w{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:9px 0;font-size:15px;line-height:1.45}
+.w .a{font-weight:700}.w .a small{color:var(--mute);font-weight:400;margin-left:6px}
+.w .c{text-align:right;color:var(--ink)}
+.tag{font-size:12px;color:var(--acc);margin-right:6px}
+.chips{display:flex;gap:6px;overflow-x:auto;width:100%;padding-bottom:2px}.chips button{white-space:nowrap;font-size:13px;padding:6px 9px}
+.vod{margin:10px 12px;padding:12px;background:var(--accbg);border-radius:10px;font-size:15px;line-height:1.55}.vod small{display:block;color:var(--mute);margin:4px 0}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.t.hit{border-bottom:1px dotted var(--acc)}u.end{text-decoration:none;color:var(--acc);font-weight:700}
+.rom{font-size:.72em;color:var(--mute);font-family:system-ui,sans-serif;line-height:1.4}
+.hide-id .v:not(.rev) .id,.hide-ko .v:not(.rev) .ko{filter:blur(7px)}
+.v.rd{border-left:4px solid var(--acc)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.acts button{font-size:13px;padding:6px 9px}
+textarea.q{margin-top:10px}
+#ov{position:fixed;inset:0;background:var(--bg);z-index:20;overflow:auto;padding:calc(env(safe-area-inset-top) + 12px) 14px 30px}#ov[hidden]{display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px;display:flex;flex-direction:column;gap:8px}
+.card p{margin:0}.big{font-size:24px;font-weight:700}
+.opt.ok{background:#1f7a46;color:#fff}.opt.bad{background:#b3352f;color:#fff}
+.bar{height:8px;background:var(--line);border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+#wp{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);background:var(--card);border:2px solid var(--acc);border-radius:12px;padding:12px;z-index:12;display:none;font-size:16px}#wp.on{display:block}#wp small,.hj{color:var(--mute);margin-left:4px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}#toast.on{opacity:1}
+.add{padding:2px 8px;margin-left:4px}
+.chips select{flex:none;width:auto;font-size:13px;padding:6px}.mute{color:var(--mute)}.tabs{flex-wrap:wrap}.tabs button{padding:8px 4px;font-size:13px;min-width:30%}.card pre{white-space:pre-wrap;font-size:12px;background:var(--bg);padding:8px;border-radius:6px;margin:0}
+.status{font-size:12px;color:var(--mute);text-align:center;margin-top:18px}
+</style>
+</head>
+<body>
+<header>
+  <select id="sel" aria-label="Pilih ayat"></select>
+  <button id="minus" aria-label="Perkecil huruf">A−</button>
+  <button id="plus" aria-label="Perbesar huruf">A+</button>
+  <div class="chips"><select id="vUi" aria-label="Interface language"></select><select id="vLa" aria-label="Language studied"></select><button id="swap" aria-label="Swap">⇄</button><select id="vLb" aria-label="Reference language"></select><select id="vKo" aria-label="Versi Korea"></select><select id="vId" aria-label="Versi Indonesia"></select><button id="learn">📚 Belajar</button><button id="cHide"></button><button id="cRom"></button><button id="cEnd"></button></div>
+</header>
+<section id="vod" class="vod" aria-label="Ayat hari ini"></section>
+<div class="cols"><span id="cK"></span><span id="cI"></span></div>
+<p class="hint">Ketuk kata untuk artinya, atau ayat untuk tata bahasa. Offline.</p>
+<main id="list"></main>
+<p class="status">Data contoh: 3 ayat. Data tersimpan di perangkat ini. Tambahkan ayat lain di bagian DATA pada file ini.</p>
+
+<section id="sheet" aria-live="polite">
+  <div class="top"><span class="ref" id="ref"></span><button id="close">Tutup</button></div>
+  <div class="acts"><button id="sk">🔊 한국어</button><button id="si">🔊 Indonesia</button><button id="slow"></button><button id="fav"></button><button id="rd"></button><button id="ed">✎ Teks</button></div>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tko" aria-selected="true">한국어</button>
+    <button role="tab" id="tid" aria-selected="false">Indonesia</button>
+    <button role="tab" id="tdict" aria-selected="false">Kamus</button>
+    <button role="tab" id="tcmp" aria-selected="false">Banding</button>
+    <button role="tab" id="tref" aria-selected="false">Terkait</button>
+  </div>
+  <div id="notes"></div>
+  <textarea id="note" class="q" rows="2" placeholder="Catatan pribadi untuk ayat ini"></textarea>
+</section>
+<section id="ov" hidden><div class="top"><span class="ref">Belajar</span><button id="ovx">Tutup</button></div>
+  <div class="tabs" id="ovt"><button data-t="cards">Kartu</button><button data-t="quiz">Kuis</button><button data-t="prog">Progres</button><button data-t="ver">Versi</button></div><div id="ovb"></div></section>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<div id="wp" aria-live="polite"></div><div id="toast"></div>
+
+<script>
+/* ===== DATA: tambahkan ayat baru dengan pola yang sama =====
+   Pastikan teks Alkitab yang Anda masukkan berlisensi/domain publik. */
+const BIBLE=[
+{ref:"Kejadian 1:1",ko:"태초에 하나님이 천지를 창조하시니라",id:"Pada mulanya dijadikan Allah akan langit dan bumi.",
+ gko:[
+  {t:"에 — partikel waktu/tempat",e:"에 dipasang setelah kata waktu atau tempat: 'pada/di'.",x:[["아침에 일어나요.","Saya bangun pada pagi hari."],["학교에 가요.","Saya pergi ke sekolah."]]},
+  {t:"이/가 — partikel subjek",e:"하나님이 = Allah (sebagai pelaku). Setelah huruf mati pakai 이, setelah huruf hidup pakai 가.",x:[["친구가 와요.","Teman datang."],["선생님이 말해요.","Guru berbicara."]]},
+  {t:"을/를 — partikel objek",e:"천지를 = langit dan bumi (yang dikenai pekerjaan). 를 setelah huruf hidup, 을 setelah huruf mati.",x:[["밥을 먹어요.","Saya makan nasi."],["책을 읽어요.","Saya membaca buku."]]},
+  {t:"-시- (honorifik) dan -니라",e:"시 menghormati subjek (di sini Allah). -니라 adalah akhiran bergaya kuno/narasi kitab.",x:[["선생님이 오세요.","Guru datang (hormat)."],["아버지가 책을 읽으세요.","Ayah membaca buku (hormat)."]]}],
+ gid:[
+  {t:"Pasif di- (dijadikan)",e:"Awalan di- membuat kalimat pasif: objek menjadi fokus. 'Dijadikan Allah' = Allah yang menjadikan. Korea: 창조하시니라 (aktif).",x:[["Buku itu dibaca oleh Ani.","그 책은 아니가 읽었어요."],["Rumah dibangun ayah.","집은 아버지가 지었어요."]]},
+  {t:"Pada + waktu",e:"'Pada' menandai waktu, setara partikel 에 di Korea.",x:[["Pada pagi hari saya belajar.","아침에 저는 공부해요."],["Pada malam itu hujan.","그날 밤에 비가 왔어요."]]},
+  {t:"akan (penanda objek gaya lama)",e:"Dalam bahasa lama, 'akan' dapat menandai objek: 'dijadikan Allah akan langit'. Bahasa modern: 'menjadikan langit'.",x:[["Ia percaya akan Tuhan.","그는 하나님을 믿어요."]]}]},
+{ref:"Mazmur 23:1",ko:"여호와는 나의 목자시니 내가 부족함이 없으리로다",id:"Tuhanlah gembalaku, takkan kekurangan aku.",
+ gko:[
+  {t:"은/는 — partikel topik",e:"여호와는: 'adapun Tuhan'. Menandai topik pembicaraan atau kontras. 는 setelah huruf hidup, 은 setelah huruf mati.",x:[["저는 학생이에요.","Saya adalah pelajar."],["책은 책상 위에 있어요.","Adapun buku, ada di atas meja."]]},
+  {t:"의 — milik",e:"나의 목자 = gembalaku. 의 menunjukkan kepemilikan, sering disingkat 내/제.",x:[["친구의 집","rumah teman"],["우리의 사랑","cinta kita"]]},
+  {t:"이다 + -니 (sebab/lanjutan)",e:"목자시니: 목자 + 이시다 (adalah, hormat) + 니 'karena/maka'.",x:[["비가 오니까 집에 있어요.","Karena hujan, saya di rumah."]]},
+  {t:"없다 — tidak ada",e:"부족함이 없다 = tidak ada kekurangan. Pola: ~이/가 없다.",x:[["시간이 없어요.","Tidak ada waktu."],["돈이 없어요.","Tidak punya uang."]]}],
+ gid:[
+  {t:"Partikel -lah",e:"-lah memberi penekanan: 'Tuhanlah' = hanya Tuhan. Mirip 는 yang menegaskan topik.",x:[["Dialah guruku.","그분이 내 선생님이에요."],["Sayalah yang pergi.","제가 간 사람이에요."]]},
+  {t:"Akhiran -ku (milik)",e:"-ku = milikku. 'Gembalaku' = 나의 목자. Pola: kata benda + -ku/-mu/-nya.",x:[["Rumahku besar.","내 집은 커요."],["Bukumu baru.","네 책은 새것이에요."]]},
+  {t:"ke-...-an (kekurangan)",e:"Konfiks ke-an membentuk kata benda: kurang → kekurangan (kekurangan = 부족).",x:[["sehat → kesehatan","건강"],["senang → kesenangan","즐거움"]]},
+  {t:"takkan = tidak akan",e:"Bentuk singkat 'tak' + 'akan'. Korea: ~지 않을 것이다.",x:[["Saya takkan lupa.","저는 잊지 않을 거예요."]]}]},
+{ref:"Yohanes 3:16",ko:"하나님이 세상을 이처럼 사랑하사 독생자를 주셨으니 이는 저를 믿는 자마다 멸망하지 않고 영생을 얻게 하려 하심이니라",id:"Karena demikianlah Allah mengasihi segala isi dunia ini, sehingga diberikan-Nya Anaknya yang tunggal, supaya barangsiapa yang percaya akan Dia jangan binasa, melainkan beroleh hidup yang kekal.",
+ gko:[
+  {t:"-는 + kata benda (penjelas)",e:"믿는 자 = orang yang percaya. Verba + 는 mengubah verba menjadi penjelas kata benda (bentuk sekarang).",x:[["먹는 사람","orang yang makan"],["읽는 책","buku yang dibaca"]]},
+  {t:"-마다 — setiap",e:"자마다 = setiap orang. Dipasang setelah kata benda.",x:[["날마다 기도해요.","Saya berdoa setiap hari."],["사람마다 달라요.","Setiap orang berbeda."]]},
+  {t:"-지 않다 — negasi",e:"멸망하지 않고 = tidak binasa dan... Pola: verba + 지 않다.",x:[["가지 않아요.","Saya tidak pergi."],["먹지 않고 잤어요.","Tidur tanpa makan."]]},
+  {t:"-게 하다 — membuat agar",e:"얻게 하다 = membuat (mereka) memperoleh. Pola kausatif.",x:[["웃게 해요.","Membuat tertawa."],["가게 했어요.","Menyuruh pergi."]]}],
+ gid:[
+  {t:"supaya / sehingga",e:"supaya = tujuan (~도록, ~려고). sehingga = akibat (~해서 ... 하게 되다).",x:[["Saya belajar supaya lulus.","저는 합격하려고 공부해요."],["Hujan deras sehingga banjir.","비가 많이 와서 홍수가 났어요."]]},
+  {t:"barangsiapa = siapa pun yang",e:"Kata penghubung umum, setara ~는 자마다.",x:[["Barangsiapa belajar akan berhasil.","공부하는 사람은 누구든 성공해요."]]},
+  {t:"Awalan ber- (beroleh)",e:"ber- + kata dasar membentuk verba: oleh → beroleh (memperoleh).",x:[["kerja → bekerja","일하다"],["main → bermain","놀다"]]},
+  {t:"melainkan — tetapi (setelah negasi)",e:"Dipakai setelah kalimat negatif: 'jangan binasa, melainkan hidup'.",x:[["Bukan merah, melainkan biru.","빨간색이 아니라 파란색이에요."]]}]}
+];
+/* ===== KAMUS: ko:[kata, romanisasi, arti Indonesia]  id:[kata, arti Korea] ===== */
+const VOCAB={
+"Kejadian 1:1":{ko:[["태초","taecho","awal mula, pada mulanya"],["하나님","hananim","Allah, Tuhan"],["천지","cheonji","langit dan bumi"],["창조하다","changjohada","menciptakan"]],
+ id:[["mulanya","시작, 처음"],["dijadikan","만들어지다 (pasif)"],["menjadikan","만들다"],["langit","하늘"],["bumi","땅"]]},
+"Mazmur 23:1":{ko:[["여호와","yeohowa","Yahweh, Tuhan"],["목자","mokja","gembala"],["부족하다","bujokhada","kekurangan, kurang"],["나","na","aku"]],
+ id:[["gembala","목자"],["kekurangan","부족"],["Tuhan","주, 여호와"],["takkan","~지 않을 것이다"]]},
+"Yohanes 3:16":{ko:[["세상","sesang","dunia"],["사랑하다","saranghada","mengasihi, mencintai"],["독생자","dokssaengja","Anak tunggal"],["믿다","mitda","percaya"],["멸망하다","myeolmanghada","binasa"],["영생","yeongsaeng","hidup kekal"],["얻다","eotda","memperoleh"]],
+ id:[["dunia","세상"],["mengasihi","사랑하다"],["percaya","믿다"],["binasa","멸망하다"],["kekal","영원하다"],["tunggal","독생(자), 하나뿐인"]]}
+};
+/* ===== /DATA ===== */
+const LANGS={ko:{n:'한국어',t:'ko-KR'},en:{n:'English',t:'en-US'},ja:{n:'日本語',t:'ja-JP'},zh:{n:'中文',t:'zh-CN'},es:{n:'Español',t:'es-ES'},fr:{n:'Français',t:'fr-FR'},tl:{n:'Tagalog',t:'fil-PH'},id:{n:'Indonesia',t:'id-ID'}};
+/* ===== EXTRA: bahasa lain (domain publik). g=[judul,penjelasan,[[contoh,arti]]]  v=[kata,bacaan,arti] ===== */
+const EXTRA={
+"Kejadian 1:1":{
+ en:{t:"In the beginning God created the heaven and the earth.",g:[["Simple past (created)","Aksi yang selesai di masa lalu: verba + -ed. God created = Allah menciptakan.",[["She walked to school.","Dia berjalan ke sekolah."],["They watched a film.","Mereka menonton film."]]],["Artikel the","the menunjuk benda tertentu yang sudah jelas: the earth = bumi.",[["Open the door.","Buka pintunya."],["The sun is hot.","Matahari itu panas."]]],["in + periode waktu","in dipakai dengan bagian waktu: in the beginning, in the morning, in 2026.",[["In the morning I pray.","Pada pagi hari saya berdoa."]]]],v:[["beginning","","awal, permulaan"],["God","","Allah"],["created","","menciptakan (create, lampau)"],["heaven","","langit, surga"],["earth","","bumi"]]},
+ es:{t:"En el principio creó Dios los cielos y la tierra.",g:[["Pretérito (creó)","Aksi selesai di masa lalu, orang ketiga: crear → creó.",[["Ella habló conmigo.","Dia berbicara denganku."],["Él cantó una canción.","Dia menyanyikan sebuah lagu."]]],["Artikel el/la/los","Spanyol punya artikel bergender: el principio (m), la tierra (f), los cielos (jamak).",[["el libro","buku itu"],["la casa","rumah itu"]]],["Urutan kata bebas","Subjek boleh di belakang verba: creó Dios = Dios creó.",[["Llegó Juan.","Juan tiba."]]]],v:[["principio","","awal"],["creó","","menciptakan (crear, lampau)"],["Dios","","Allah"],["cielos","","langit"],["tierra","","bumi, tanah"]]},
+ fr:{t:"Au commencement, Dieu créa les cieux et la terre.",g:[["Passé simple (créa)","Kala sastra untuk narasi: créer → créa (orang ketiga).",[["Il parla.","Dia berbicara."],["Elle chanta.","Dia menyanyi."]]],["au = à + le","Kontraksi: au commencement = pada permulaan.",[["Je vais au marché.","Saya pergi ke pasar."]]],["Artikel les/la","les = jamak, la = feminin tunggal: les cieux, la terre.",[["les livres","buku-buku itu"],["la maison","rumah itu"]]]],v:[["commencement","","awal"],["Dieu","","Allah"],["créa","","menciptakan (créer, passé simple)"],["cieux","","langit"],["terre","","bumi"]]},
+ ja:{t:"元始に神天地を創造り給ふ",r:["はじめに かみ てんちを つくり たまう","hajime ni kami tenchi o tsukuri tamau"],g:[["を — partikel objek","を menandai objek: 天地を = langit dan bumi (yang diciptakan).",[["本を読みます。","Saya membaca buku."],["水を飲みます。","Saya minum air."]]],["給ふ — honorifik klasik","Dipasang di belakang verba untuk menghormati subjek (Allah). Modern: 〜なさる / 〜られる.",[["先生が来られました。","Guru datang (hormat)."]]],["Bahasa klasik (文語)","Versi ini bergaya klasik dan tanpa が: 神天地を = 神が天地を. Bahasa modern memakai が.",[["神が世界を作った。","Allah menciptakan dunia."]]]],v:[["元始","はじめ","pada mulanya"],["神","かみ","Allah, Tuhan"],["天地","てんち","langit dan bumi"],["創造り","つくり","menciptakan (klasik)"],["給ふ","たまふ","akhiran hormat klasik"]]},
+ zh:{t:"起初，神创造天地。",r:"Qǐchū, shén chuàngzào tiāndì.",g:[["Urutan kata SVO","Subjek + Verba + Objek, tanpa partikel: 神创造天地 = Allah menciptakan langit-bumi.",[["我喝水。","Saya minum air."],["他学中文。","Dia belajar bahasa Mandarin."]]],["Verba tak berkonjugasi","Verba tidak berubah menurut waktu; waktu ditunjukkan kata keterangan seperti 起初.",[["昨天我去学校。","Kemarin saya pergi ke sekolah."],["明天我去。","Besok saya pergi."]]],["Kata majemuk 天地","天 (langit) + 地 (bumi) = alam semesta. Banyak kata dibentuk dari dua karakter.",[["天空","langit"],["大地","daratan"]]]],v:[["起初","qǐchū","pada mulanya"],["神","shén","Allah, Tuhan"],["创造","chuàngzào","menciptakan"],["天地","tiāndì","langit dan bumi"]]}},
+"Mazmur 23:1":{
+ en:{t:"The LORD is my shepherd; I shall not want.",g:[["to be: is","is = adalah (to be untuk he/she/it). X is Y menyatakan identitas.",[["He is a teacher.","Dia seorang guru."],["It is big.","Itu besar."]]],["Kata kepemilikan my","my = milikku, sebelum kata benda: my shepherd = gembalaku.",[["my book","bukuku"],["your house","rumahmu"]]],["shall (kuno)","I shall not want = aku tidak akan kekurangan. want di sini berarti lack, bukan ingin.",[["I will not forget.","Aku tidak akan lupa."]]]],v:[["LORD","","TUHAN (Yahweh)"],["shepherd","","gembala"],["shall","","akan (kuno)"],["want","","kekurangan (kuno); ingin (modern)"]]},
+ es:{t:"Jehová es mi pastor; nada me faltará.",g:[["ser: es","es = adalah (ser, orang ketiga), untuk identitas.",[["Ella es doctora.","Dia seorang dokter."],["Esto es mi casa.","Ini rumahku."]]],["Posesif mi","mi = ku, sebelum kata benda: mi pastor = gembalaku.",[["mi libro","bukuku"],["tu casa","rumahmu"]]],["Futuro (faltará)","Infinitif + -á untuk orang ketiga: faltar → faltará = akan kurang.",[["Mañana hablará.","Besok dia akan berbicara."]]]],v:[["Jehová","","Yahweh, Tuhan"],["pastor","","gembala"],["nada","","tidak ada apa pun"],["faltará","","akan kurang (faltar)"]]},
+ fr:{t:"L'Éternel est mon berger: je ne manquerai de rien.",g:[["être: est","est = adalah (être, il/elle). L'Éternel est mon berger = TUHAN adalah gembalaku.",[["Elle est médecin.","Dia seorang dokter."],["C'est ma maison.","Ini rumahku."]]],["ne ... rien","ne ... rien = tidak ... apa pun: je ne manquerai de rien = aku tidak akan kekurangan apa pun.",[["Je ne sais rien.","Saya tidak tahu apa-apa."]]],["Futur simple","Infinitif + akhiran: manquer → manquerai = akan kekurangan.",[["Je parlerai demain.","Saya akan berbicara besok."]]]],v:[["Éternel","","TUHAN (Yahweh)"],["berger","","gembala"],["manquerai","","akan kekurangan (manquer)"],["rien","","apa pun, tidak ada"]]},
+ ja:{t:"ヱホバはわが牧者なりわれ乏しきことあらじ",r:["えほばは わが ぼくしゃ なり われ とぼしき こと あらじ","Ehoba wa waga bokusha nari ware toboshiki koto araji"],g:[["は — partikel topik","は menandai topik: ヱホバは = adapun TUHAN.",[["私は学生です。","Saya adalah pelajar."],["これは本です。","Ini adalah buku."]]],["なり — adalah (klasik)","なり = です/である klasik: 牧者なり = adalah gembala.",[["これは本である。","Ini adalah buku."]]],["〜じ — penyangkalan klasik","あらじ = tidak akan ada. Modern: 乏しいことはない.",[["行かない。","Tidak pergi."],["食べない。","Tidak makan."]]]],v:[["ヱホバ","えほば","TUHAN (Yahweh)"],["わが","","milikku (modern: 私の)"],["牧者","ぼくしゃ","gembala"],["乏しき","とぼしき","kekurangan, miskin"],["あらじ","","tidak akan ada"]]},
+ zh:{t:"耶和华是我的牧者，我必不至缺乏。",r:"Yēhéhuá shì wǒ de mùzhě, wǒ bì bù zhì quēfá.",g:[["是 — adalah","是 menghubungkan dua hal: 耶和华是牧者 = TUHAN adalah gembala.",[["我是学生。","Saya adalah pelajar."],["这是书。","Ini adalah buku."]]],["的 — partikel milik","我的牧者 = gembalaku. 的 menghubungkan pemilik dan benda.",[["我的书","buku saya"],["老师的家","rumah guru"]]],["必不 / 不至","必 = pasti, 不 = tidak; 必不至 = pasti tidak sampai. Modern: 一定不会.",[["我不去。","Saya tidak pergi."],["他不会来。","Dia tidak akan datang."]]]],v:[["耶和华","yēhéhuá","Yahweh, TUHAN"],["牧者","mùzhě","gembala"],["必","bì","pasti"],["缺乏","quēfá","kekurangan"]]}},
+"Yohanes 3:16":{
+ en:{t:"For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.",g:[["so ... that","so loved ... that he gave = begitu mengasihi sehingga memberi.",[["It was so cold that we stayed home.","Begitu dingin sehingga kami di rumah."]]],["Verba tak beraturan","give → gave. Banyak verba umum tidak memakai -ed.",[["go → went","pergi"],["see → saw","melihat"]]],["-eth (kuno)","believeth = believes. Akhiran -eth adalah bentuk kuno orang ketiga tunggal.",[["He loveth = He loves","Dia mengasihi"]]]],v:[["loved","","mengasihi (love, lampau)"],["world","","dunia"],["gave","","memberi (give, lampau)"],["whosoever","","barangsiapa"],["believeth","","percaya (kuno)"],["perish","","binasa"],["everlasting","","kekal"]]},
+ es:{t:"Porque de tal manera amó Dios al mundo, que ha dado á su Hijo unigénito, para que todo aquel que en él creyere, no se pierda, mas tenga vida eterna.",g:[["de tal manera ... que","Begitu rupa ... sehingga: menunjukkan tingkat dan akibat.",[["Llovió de tal manera que nos quedamos.","Hujan begitu deras sehingga kami tinggal."]]],["para que + subjuntivo","para que = supaya, diikuti subjuntivo: no se pierda, tenga.",[["Estudio para que aprendas.","Saya belajar supaya kamu belajar."]]],["Pretérito perfecto","haber + participio: ha dado = telah memberi.",[["He comido.","Saya telah makan."]]]],v:[["amó","","mengasihi (amar, lampau)"],["mundo","","dunia"],["unigénito","","tunggal"],["creyere","","percaya (creer, kuno)"],["eterna","","kekal"]]},
+ fr:{t:"Car Dieu a tant aimé le monde qu'il a donné son Fils unique, afin que quiconque croit en lui ne périsse point, mais qu'il ait la vie éternelle.",g:[["Passé composé","avoir + participe: a aimé, a donné = telah mengasihi, memberi.",[["J'ai mangé.","Saya telah makan."],["Il a parlé.","Dia telah berbicara."]]],["afin que + subjonctif","afin que = supaya, diikuti subjonctif: périsse, ait.",[["Je parle lentement afin que tu comprennes.","Saya bicara pelan supaya kamu mengerti."]]],["ne ... point","point = pas dalam gaya lama: ne périsse point = tidak binasa.",[["Je n'ai point d'argent.","Saya tidak punya uang (gaya lama)."]]]],v:[["aimé","","mengasihi (aimer, participe)"],["monde","","dunia"],["donné","","memberi (donner, participe)"],["unique","","tunggal"],["quiconque","","barangsiapa"],["croit","","percaya (croire)"],["périsse","","binasa (périr)"],["éternelle","","kekal"]]},
+ ja:{t:"神はその獨子を賜ふほどに世を愛し給へり、すべて彼を信ずる者の亡びずして永遠の生命を得んためなり",r:["かみは その ひとりごを たまうほどに よを あいし たまえり、すべて かれを しんずる ものの ほろびずして えいえんの いのちを えんためなり","Kami wa sono hitorigo o tamau hodo ni yo o aishi tamaeri, subete kare o shinzuru mono no horobizushite eien no inochi o en tame nari"],g:[["〜ほどに — sampai","賜ふほどに = sampai memberi. Modern: 〜ほど.",[["泣くほど嬉しい。","Begitu senang sampai menangis."]]],["の — partikel milik","永遠の生命 = hidup yang kekal; の menghubungkan penjelas dan benda.",[["私の本","buku saya"],["日本の食べ物","makanan Jepang"]]],["〜ず — tidak (klasik)","亡びず = tidak binasa. Modern: 滅びない.",[["知らず","tidak tahu"],["飲まず食わず","tanpa minum dan makan"]]]],v:[["獨子","ひとりご","Anak tunggal"],["賜ふ","たまふ","memberi (hormat)"],["世","よ","dunia"],["愛し","あいし","mengasihi"],["給へり","たまへり","akhiran hormat + selesai"],["信ずる","しんずる","percaya"],["亡びず","ほろびず","tidak binasa"],["永遠の生命","えいえんのいのち","hidup kekal"]]},
+ zh:{t:"神爱世人，甚至将他的独生子赐给他们，叫一切信他的，不至灭亡，反得永生。",r:"Shén ài shìrén, shènzhì jiāng tā de dúshēngzǐ cìgěi tāmen, jiào yīqiè xìn tā de, bù zhì mièwáng, fǎn dé yǒngshēng.",g:[["将 (setara 把)","将他的独生子赐给他们 = memberikan Anak tunggal-Nya kepada mereka. Objek dipindah ke depan verba.",[["我把书给你。","Saya memberikan buku kepadamu."],["请把门关上。","Tolong tutup pintunya."]]],["甚至 — sampai-sampai","甚至 menandai tingkat ekstrem; modern: bahkan.",[["他甚至不知道。","Dia bahkan tidak tahu."]]],["叫 ... 反得","叫 = agar (klasik; modern 使). 反 = sebaliknya: 反得永生 = malah memperoleh hidup kekal.",[["这使我很高兴。","Ini membuat saya senang."],["他没哭，反而笑了。","Dia tidak menangis, malah tertawa."]]]],v:[["爱","ài","mengasihi"],["世人","shìrén","manusia di dunia"],["独生子","dúshēngzǐ","Anak tunggal"],["赐给","cìgěi","memberikan"],["信","xìn","percaya"],["灭亡","mièwáng","binasa"],["永生","yǒngshēng","hidup kekal"]]}}
+};
+/* ===== Tagalog + cara baca kata (ejaan Indonesia, perkiraan; ~ = sengau) ===== */
+const EXTRA2={
+"Kejadian 1:1":{tl:{t:"Nang pasimula ay nilalang ng Dios ang langit at ang lupa.",g:[["nang — pada/ketika","nang pasimula = pada mulanya. Nang menandai waktu atau cara.",[["Nang dumating siya, umalis ako.","Ketika dia datang, saya pergi."]]],["Fokus objek: nilalang","nilalang = diciptakan (verba fokus objek, lampau). Pelaku ditandai ng, yang difokuskan ditandai ang. Mirip pasif di- bahasa Indonesia.",[["Kinain ng bata ang tinapay.","Roti dimakan oleh anak itu."],["Binasa ko ang libro.","Buku dibaca oleh saya."]]],["ang / ng / ay","ang = penanda topik, ng = pelaku atau milik, ay = penghubung subjek-predikat.",[["Ang bata ay masaya.","Anak itu bahagia."]]]],v:[["pasimula","","awal, permulaan"],["nilalang","","diciptakan (lumikha)"],["Dios","","Allah"],["langit","","langit"],["lupa","","bumi, tanah"]]}},
+"Mazmur 23:1":{tl:{t:"Ang Panginoon ay aking pastor; hindi ako magkukulang.",g:[["ay — penghubung","Ang Panginoon ay aking pastor = TUHAN adalah gembalaku. Pola: Ang + subjek + ay + predikat.",[["Ang guro ay mabait.","Guru itu baik."],["Ako ay estudyante.","Saya seorang pelajar."]]],["Kata ganti milik","aking = milikku (sebelum benda). Bentuk lain: aklat ko = bukuku (sesudah benda).",[["aking aklat / aklat ko","bukuku"],["iyong bahay / bahay mo","rumahmu"]]],["hindi + aspek akan","hindi = tidak. magkukulang = akan kekurangan: suku pertama diulang untuk masa depan (magkulang → magkukulang).",[["Magluluto ako bukas.","Saya akan memasak besok."],["Hindi ako pupunta.","Saya tidak akan pergi."]]]],v:[["Panginoon","","TUHAN"],["aking","","milikku"],["pastor","","gembala"],["hindi","","tidak"],["magkukulang","","akan kekurangan"]]}},
+"Yohanes 3:16":{tl:{t:"Sapagka't gayon na lamang ang pagibig ng Dios sa sanglibutan, na ibinigay niya ang kaniyang bugtong na Anak, upang ang sinomang sa kaniya'y sumampalataya ay huwag mapahamak, kundi magkaroon ng buhay na walang hanggan.",g:[["gayon na lamang","gayon na lamang ang ... na = begitu besar ... sehingga.",[["Gayon na lamang ang saya ko.","Begitu senangnya saya."]]],["upang — supaya","upang = supaya, tujuan. Sinomang = barangsiapa.",[["Nag-aaral ako upang pumasa.","Saya belajar supaya lulus."]]],["huwag dan kundi","huwag = jangan (larangan). kundi = melainkan, dipakai setelah penyangkalan.",[["Huwag kang umalis.","Jangan pergi."],["Hindi pula kundi asul.","Bukan merah melainkan biru."]]]],v:[["pagibig","","kasih, cinta"],["sanglibutan","","dunia"],["ibinigay","","diberikan"],["bugtong","","tunggal"],["sinomang","","barangsiapa"],["sumampalataya","","percaya"],["huwag","","jangan"],["mapahamak","","binasa"],["magkaroon","","memiliki, beroleh"],["buhay","","hidup"],["hanggan","","batas (walang hanggan = kekal)"]]}}
+};
+Object.keys(EXTRA2).forEach(r=>Object.assign(EXTRA[r],EXTRA2[r]));
+const PRON={'en:beginning':'bi-GI-ning','en:God':'god','en:created':'kri-EI-tid','en:heaven':'HE-ven','en:earth':'ərth','en:LORD':'lord','en:shepherd':'SYE-perd','en:shall':'syäl','en:want':'wont','en:loved':'lavd','en:world':'wərld','en:gave':'geiv','en:whosoever':'hu-so-E-ver','en:believeth':'bi-LI-veth','en:perish':'PE-rish','en:everlasting':'E-ver-LAS-ting',
+'es:principio':'prin-SI-pyo','es:creó':'kre-O','es:Dios':'dyos','es:cielos':'SYE-los','es:tierra':'TYE-rra','es:Jehová':'he-ho-BA','es:pastor':'pas-TOR','es:nada':'NA-da','es:faltará':'fal-ta-RA','es:amó':'a-MO','es:mundo':'MUN-do','es:unigénito':'u-ni-HE-ni-to','es:creyere':'kre-YE-re','es:eterna':'e-TER-na',
+'fr:commencement':'ko-mãs-MÃ','fr:Dieu':'dyö','fr:créa':'kre-A','fr:cieux':'syö','fr:terre':'ter','fr:Éternel':'e-ter-NEL','fr:berger':'ber-ZYE','fr:manquerai':'mã-kre-E','fr:rien':'ryẽ','fr:aimé':'e-ME','fr:monde':'mõd','fr:donné':'do-NE','fr:unique':'u-NIK','fr:quiconque':'ki-kõk','fr:croit':'krwa','fr:périsse':'pe-RIS','fr:éternelle':'e-ter-NEL'};
+BIBLE.forEach(b=>{const e=EXTRA[b.ref]||{};for(const l in e){b[l]=e[l].t;b['r'+l]=e[l].r;b['g'+l]=e[l].g.map(a=>({t:a[0],e:a[1],x:a[2]}));(VOCAB[b.ref]=VOCAB[b.ref]||{ko:[],id:[]})[l]=e[l].v}});
+Object.values(VOCAB).forEach(a=>['en','es','fr'].forEach(l=>(a[l]||[]).forEach(x=>{if(!x[1]&&PRON[l+':'+x[0]])x[1]=PRON[l+':'+x[0]]})));
+
+const HANJA={'천지':'天地','영생':'永生','세상':'世上','창조':'創造','독생자':'獨生子','멸망':'滅亡','목자':'牧者','태초':'太初','부족':'不足'};
+const $=id=>document.getElementById(id);
+const LS={g(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},s(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let cur=0,tab='ko',q='',rows=[],wp=null,fc=null,showA=false,Z=null,ovt='cards',UV=LS.g('uv',[]),fs=LS.g('fs',17),
+S=LS.g('set',{hide:0,rom:0,end:1,slow:0}),deck=LS.g('deck',{}),prog=LS.g('prog',{read:{},fav:{},notes:{},days:{},target:3});
+const IV=[0,1,3,7,14,30];S.vi=S.vi||'TL';S.vv=S.vv||{ko:S.vk||'KRV'};S.vv.id=S.vv.id||S.vi;S.la=S.la||'ko';S.lb=S.lb||'id';if(S.la===S.lb)S.lb=S.la==='id'?'ko':'id';let LA=S.la,LB=S.lb;
+const save=()=>{LS.s('uv',UV);LS.s('set',S);LS.s('deck',deck);LS.s('prog',prog);LS.s('fs',fs)};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const dkey=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const today=()=>dkey(new Date());
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return dkey(d)};
+const shuf=a=>a.map(x=>[Math.random(),x]).sort((p,r)=>p[0]-r[0]).map(x=>x[1]);
+const hj=a=>HANJA[a.replace(/하?다$/,'')]||'';
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2200)}
+
+/* romanisasi sederhana per suku kata */
+const RI=['g','kk','n','d','tt','r','m','b','pp','s','ss','','j','jj','ch','k','t','p','h'],
+RV='a ae ya yae eo e yeo ye o wa wae oe yo u wo we wi yu eu ui i'.split(' '),
+RF=['','k','k','k','n','n','n','t','l','k','m','l','l','l','p','l','m','p','p','t','t','ng','t','t','k','t','p','t'];
+const rom=s=>[...s].map(c=>{const n=c.charCodeAt(0)-44032;if(n<0||n>11171)return c;return RI[Math.floor(n/588)]+RV[Math.floor(n%588/28)]+RF[n%28]}).join('');
+
+/* kamus: pencarian kata */
+const VL={};Object.keys(LANGS).forEach(l=>VL[l]=[].concat(...Object.values(VOCAB).map(a=>a[l]||[])));const KOV=VL.ko,IDV=VL.id;
+function find(l,t){if(!t)return;const k=t.toLowerCase();if(l==='ko')return VL.ko.find(x=>t.startsWith(x[0].replace(/하?다$/,'')));if(l==='id')return VL.id.find(x=>k.startsWith(x[0].toLowerCase()));return (VL[l]||[]).find(x=>x[0].toLowerCase()===k.replace(/^(l|d|j|qu|n)['’]/,''))}
+function words(text,l){if(l==='ja'||l==='zh'){const ws=VL[l].map(x=>x[0]).sort((a,b)=>b.length-a.length);let o='',i=0;while(i<text.length){const w=ws.find(x=>text.startsWith(x,i));if(w&&(l===LA||CMAP[l+':'+w])){o+='<span class="t hit" data-l="'+l+'" data-w="'+esc(w)+'">'+esc(w)+'</span>';i+=w.length}else{o+=esc(text[i]);i++}}return o}return text.split(/(\s+)/).map(t=>{if(/^\s*$/.test(t))return t;const c=t.replace(/[.,;:!?¿¡«»“”]/g,'');let h=esc(t);
+  if(l==='ko'&&S.end)h=h.replace(/(시니라|심이니라|이니라|니라|으리로다|리로다|하사|시니|이라)$/,'<u class="end">$1</u>');
+  return '<span class="t'+(hitOK(l,c)?' hit':'')+'" data-l="'+l+'" data-w="'+esc(c)+'">'+h+'</span>'}).join('')}
+
+/* suara (TTS bawaan perangkat) */
+function say(t,l){if(!('speechSynthesis' in window)){toast('Suara tidak tersedia di perangkat ini');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=l;u.rate=S.slow?.6:.95;speechSynthesis.speak(u)}
+
+/* versi Alkitab */
+const BUILTIN=[{lang:'ko',code:'KRV',name:'개역한글 (1961)',base:1},{lang:'en',code:'KJV',name:'King James Version',base:1},{lang:'ja',code:'文語訳',name:'文語訳 (1887/1917)',base:1},{lang:'zh',code:'和合本',name:'和合本 (1919)',base:1},{lang:'es',code:'RV1909',name:'Reina-Valera 1909',base:1},{lang:'fr',code:'LSG',name:'Louis Segond 1910',base:1},{lang:'tl',code:'ADB',name:'Ang Dating Biblia (1905)',base:1},{lang:'id',code:'TL',name:'Terjemahan Lama (1912)',base:1}];
+const vers=l=>BUILTIN.filter(b=>b.lang===l).concat(UV.filter(u=>u.lang===l));
+const cvr=l=>vers(l).find(x=>x.code===S.vv[l])||vers(l)[0];
+function txt(v,l){const x=cvr(l);return x.base?v[l]:(x.verses[v.ref]||'')}
+function show(v,l){const t=txt(v,l);return t?words(t,l):'<i class="mute">(belum diisi — ketuk ayat lalu ✎ Teks)</i>'}
+function fillLang(){const mk=(id,c)=>{const e=$(id);e.innerHTML=Object.keys(LANGS).map(l=>'<option value="'+l+'">'+LANGS[l].n+'</option>').join('');e.value=c;return e};
+  mk('vLa',LA).onchange=e=>{const v=e.target.value;if(v===LB)LB=S.lb=LA;LA=S.la=v;chg()};
+  mk('vLb',LB).onchange=e=>{const v=e.target.value;if(v===LA)LA=S.la=LB;LB=S.lb=v;chg()};
+  $('swap').onclick=()=>{[LA,LB]=[LB,LA];S.la=LA;S.lb=LB;chg()}}
+function chg(){Z=null;q='';save();fillLang();fillVer();render()}
+function fillVer(){[[LA,'vKo'],[LB,'vId']].forEach(([l,el])=>{const sl=$(el);sl.innerHTML=vers(l).map(x=>'<option value="'+esc(x.code)+'">'+l.toUpperCase()+': '+esc(x.code)+'</option>').join('');sl.value=cvr(l).code;sl.onchange=e=>{S.vv[l]=e.target.value;save();render()}})}
+function gnote(){const t=tab==='ko'?LA:LB;return '<p class="hint">'+(EL()==='id'?'Penjelasan dalam bahasa Indonesia.':'Penjelasan dalam bahasa Inggris.')+'</p>'+(!cvr(t).base?'<p class="hint">Penjelasan mengacu pada teks versi bawaan.</p>':'')}
+function cmp(){const v=BIBLE[cur];$('notes').innerHTML=[LA,LB].map(l=>'<div class="g"><h3>'+LANGS[l].n+'</h3>'+vers(l).map(x=>{const t=x.base?v[l]:(x.verses[v.ref]||'');return '<p><b>'+esc(x.code)+'</b> '+(t?esc(t):'<i class="mute">(belum diisi)</i>')+'</p>'}).join('')+'</div>').join('')}
+$('ed').onclick=()=>{const r=BIBLE[cur].ref;let n=0;[LA,LB].forEach(l=>{const u=cvr(l);if(!u.base){n++;const t=prompt('Teks '+u.name+' untuk '+r,u.verses[r]||'');if(t!==null)u.verses[r]=t.trim()}});if(!n){toast('Pilih versi buatan sendiri dulu (Belajar > Versi)');return}save();render();openSheet()};
+function newVer(){const l=(prompt('Kode bahasa (id, ko, en, ja, zh, es, fr, tl)?')||'').trim();if(!LANGS[l])return;const c=(prompt('Kode singkat (contoh: BIS)')||'').trim(),n=(prompt('Nama versi')||'').trim();if(!c||!n||BUILTIN.some(b=>b.code===c)||UV.some(u=>u.lang===l&&u.code===c)){toast('Kode kosong atau sudah dipakai');return}UV.push({lang:l,code:c,name:n,verses:{}});save();fillVer();ov()}
+function delVer(i){if(!confirm('Hapus versi ini beserta teksnya?'))return;UV.splice(+i,1);save();fillVer();render();ov()}
+function ver(){return '<div class="card"><b>Versi terpasang</b>'+BUILTIN.concat(UV).map((x,i)=>'<div class="w"><div class="a">'+esc(x.name)+'<small>'+x.lang.toUpperCase()+' · '+esc(x.code)+'</small></div><div class="c">'+(x.base?'bawaan':Object.keys(x.verses).length+' ayat <button data-a="dv" data-k="'+(i-BUILTIN.length)+'">Hapus</button>')+'</div></div>').join('')+'<div class="row"><button data-a="imp">📥 Impor file .json</button><button data-a="nv">+ Versi kosong</button></div></div>'+
+'<div class="card"><b>Format file impor</b><pre>{"lang":"id","code":"BIS","name":"Nama versi","verses":{"Yohanes 3:16":"teks ayat...","Mazmur 23:1":"teks ayat..."}}</pre><p class="hint">Kunci ayat harus sama dengan nama ayat di aplikasi.</p></div>'+
+'<div class="card"><b>Soal lisensi</b><p class="hint">Versi bawaan dianggap domain publik (tetap periksa). Versi modern biasanya berhak cipta: impor hanya jika Anda berhak, dan jangan dirilis publik tanpa izin.</p></div>'}
+const RL={ko:'romanisasi',ja:'romaji',zh:'pinyin'};
+function reading(v,l){if(!S.rom)return '';const t=txt(v,l);if(!t)return '';
+  if(l==='ko')return '<div class="rom">'+rom(t)+'</div>';
+  if(!cvr(l).base)return '';
+  if(l==='zh'&&v.rzh)return '<div class="rom">'+esc(v.rzh)+'</div>';
+  if(l==='ja'&&v.rja)return '<div class="rom">'+(S.rom==2?esc(v.rja[0])+'<br>':'')+esc(v.rja[1])+'</div>';
+  return ''}
+/* ===== REFS: [rujukan, PL/PB, tipe (g=penggenapan, b=bayangan, p=paralel/tema), ringkasan] ===== */
+const TIPE={g:'Penggenapan',b:'Bayangan',p:'Paralel'};
+const REFS={
+"Kejadian 1:1":[["Mazmur 33:6","PL","p","Langit dijadikan oleh firman TUHAN."],["Yesaya 42:5","PL","p","TUHAN digambarkan sebagai Pencipta langit dan bumi."],["Yohanes 1:1-3","PB","p","Firman sudah ada pada mulanya dan segala sesuatu dijadikan melalui Dia. Gema langsung dari pembukaan Kejadian."],["Kolose 1:16","PB","p","Segala sesuatu di langit dan di bumi diciptakan di dalam dan oleh Kristus."],["Ibrani 11:3","PB","p","Iman membuat kita mengerti bahwa alam semesta dibentuk oleh firman Allah."],["Wahyu 4:11","PB","p","Pujian kepada Allah karena Dia menciptakan segala sesuatu."]],
+"Mazmur 23:1":[["Yehezkiel 34:11-16","PL","g","Nubuat bahwa TUHAN sendiri akan mencari dan menggembalakan domba-Nya. Tradisi Kristen mengaitkannya dengan Yesus sebagai gembala (Yoh 10)."],["Yesaya 40:11","PL","g","Gambaran TUHAN sebagai gembala yang menggendong anak domba; dikaitkan dengan pelayanan Yesus."],["Mazmur 34:10","PL","p","Mereka yang mencari TUHAN tidak kekurangan sesuatu pun yang baik."],["Yohanes 10:11","PB","g","Yesus menyebut diri-Nya gembala yang baik yang menyerahkan nyawa bagi domba-domba."],["Ibrani 13:20","PB","g","Yesus disebut gembala agung bagi domba-domba."],["1 Petrus 5:4","PB","p","Kristus disebut gembala utama yang akan datang."],["Filipi 4:19","PB","p","Allah akan mencukupkan segala keperluan, sejalan dengan tema tidak kekurangan."]],
+"Yohanes 3:16":[["Bilangan 21:8-9","PL","b","Ular tembaga ditinggikan agar yang memandangnya hidup. Yohanes 3:14-15 menghubungkannya dengan peninggian Anak Manusia."],["Kejadian 22:2,16","PL","b","Abraham tidak menahan anak tunggalnya. Sering dibaca sebagai bayangan Allah yang memberikan Anak-Nya."],["Yesaya 53:4-6","PL","g","Nubuat hamba TUHAN yang menanggung dosa banyak orang; tradisi Kristen melihatnya digenapi pada Kristus (mis. 1 Ptr 2:24)."],["Roma 5:8","PB","p","Allah menunjukkan kasih-Nya: Kristus mati ketika kita masih berdosa."],["Roma 8:32","PB","p","Allah tidak menahan Anak-Nya sendiri, tetapi menyerahkan-Nya bagi kita."],["1 Yohanes 4:9-10","PB","p","Kasih Allah nyata karena Dia mengutus Anak-Nya yang tunggal."],["Efesus 2:4-5","PB","p","Karena kasih-Nya yang besar, Allah menghidupkan kita bersama Kristus."]]
+};
+function refs(){const a=REFS[BIBLE[cur].ref]||[];
+  const sec=(t,n)=>a.some(x=>x[1]===t)?'<div class="g"><h3>'+n+'</h3>'+a.filter(x=>x[1]===t).map(x=>'<p><b>'+esc(x[0])+'</b> <span class="tag">'+TIPE[x[2]]+'</span><br>'+esc(EL()==='id'?x[3]:((REFSEN[BIBLE[cur].ref]||[])[a.indexOf(x)]||x[3]))+(BIBLE.some(b=>b.ref===x[0])?' <button class="add" data-go="'+esc(x[0])+'">Buka</button>':'')+'</p>').join('')+'</div>':'';
+  $('notes').innerHTML=(a.length?'<p class="hint">Menurut tafsir umum; tafsir bisa berbeda. Baca ayatnya di Alkitab Anda.</p>':'<p class="hint">Belum ada rujukan untuk ayat ini.</p>')+sec('PL','Perjanjian Lama')+sec('PB','Perjanjian Baru')}
+/* ===== Terjemahan antarmuka: [Indonesia, 한국어, English, 日本語, 中文, Español, Français, Tagalog] ===== */
+const UIL=['id','ko','en','ja','zh','es','fr','tl'],UIN={id:'Indonesia',ko:'한국어',en:'English',ja:'日本語',zh:'中文',es:'Español',fr:'Français',tl:'Tagalog'};
+const ROWS=[
+["Ketuk kata untuk artinya, atau ayat untuk tata bahasa. Offline.","단어를 누르면 뜻, 구절을 누르면 문법이 나옵니다. 오프라인.","Tap a word for its meaning, or a verse for grammar. Offline.","単語をタップで意味、節をタップで文法。オフライン対応。","点按单词看词义，点按经文看语法。可离线使用。","Toca una palabra para ver su significado, o un versículo para la gramática. Sin conexión.","Touchez un mot pour son sens, ou un verset pour la grammaire. Hors ligne.","I-tap ang salita para sa kahulugan, o ang talata para sa balarila. Offline."],
+["📚 Belajar","📚 학습","📚 Study","📚 学習","📚 学习","📚 Estudiar","📚 Étudier","📚 Mag-aral"],
+["Tebak: {1}","맞히기: {1}","Guess: {1}","当てる: {1}","猜测: {1}","Adivinar: {1}","Deviner : {1}","Hula: {1}"],
+["Bacaan: {1}","읽기: {1}","Reading: {1}","読み: {1}","读音: {1}","Lectura: {1}","Lecture : {1}","Basa: {1}"],
+["Warna akhiran: {1}","어미 색: {1}","Ending colors: {1}","語尾の色: {1}","词尾颜色: {1}","Color de terminaciones: {1}","Couleur des finales : {1}","Kulay ng hulapi: {1}"],
+["off","끔","off","オフ","关","no","non","off"],["on","켬","on","オン","开","sí","oui","on"],
+["sembunyi kanan","오른쪽 숨김","hide right","右を隠す","隐藏右栏","ocultar derecha","masquer à droite","itago ang kanan"],
+["sembunyi kiri","왼쪽 숨김","hide left","左を隠す","隐藏左栏","ocultar izquierda","masquer à gauche","itago ang kaliwa"],
+["romanisasi","로마자 표기","romanization","ローマ字化","罗马化","romanización","romanisation","romanisasyon"],
+["romaji","로마지","romaji","ローマ字","罗马字","romaji","romaji","romaji"],["kana + romaji","가나 + 로마지","kana + romaji","かな + ローマ字","假名 + 罗马字","kana + romaji","kana + romaji","kana + romaji"],
+["huruf Latin","라틴 문자","Latin letters","ラテン文字","拉丁字母","letras latinas","lettres latines","titik Latin"],
+["Data contoh: 3 ayat. Data tersimpan di perangkat ini.","예시 데이터: 3구절. 데이터는 이 기기에 저장됩니다.","Sample data: 3 verses. Data is saved on this device.","サンプル: 3節。データはこの端末に保存されます。","示例数据：3节。数据保存在本设备。","Datos de ejemplo: 3 versículos. Los datos se guardan en este dispositivo.","Données d'exemple : 3 versets. Les données sont enregistrées sur cet appareil.","Sample na data: 3 talata. Naka-save ang data sa device na ito."],
+["Tutup","닫기","Close","閉じる","关闭","Cerrar","Fermer","Isara"],
+["🐢 Lambat","🐢 느리게","🐢 Slow","🐢 ゆっくり","🐢 慢速","🐢 Lento","🐢 Lent","🐢 Mabagal"],["🐇 Normal","🐇 보통","🐇 Normal","🐇 ふつう","🐇 正常","🐇 Normal","🐇 Normal","🐇 Normal"],
+["☆ Simpan","☆ 저장","☆ Save","☆ 保存","☆ 收藏","☆ Guardar","☆ Enregistrer","☆ I-save"],["★ Tersimpan","★ 저장됨","★ Saved","★ 保存済み","★ 已收藏","★ Guardado","★ Enregistré","★ Naka-save"],
+["Tandai dibaca","읽음 표시","Mark as read","既読にする","标记为已读","Marcar como leído","Marquer comme lu","Markahan na nabasa"],["✓ Sudah dibaca","✓ 읽음","✓ Read","✓ 既読","✓ 已读","✓ Leído","✓ Lu","✓ Nabasa na"],
+["✎ Teks","✎ 본문","✎ Text","✎ 本文","✎ 文本","✎ Texto","✎ Texte","✎ Teksto"],
+["Kamus","사전","Dictionary","辞書","词典","Diccionario","Dictionnaire","Diksyunaryo"],["Banding","비교","Compare","比較","对照","Comparar","Comparer","Ihambing"],["Terkait","관련 구절","Related","関連","相关经文","Relacionados","Liés","Kaugnay"],
+["Catatan pribadi untuk ayat ini","이 구절의 개인 메모","Personal note for this verse","この節の個人メモ","本节个人笔记","Nota personal para este versículo","Note personnelle pour ce verset","Sariling tala para sa talatang ito"],
+["Belajar","학습","Study","学習","学习","Estudiar","Étudier","Mag-aral"],["Kartu","카드","Cards","カード","卡片","Tarjetas","Cartes","Mga card"],["Kuis","퀴즈","Quiz","クイズ","测验","Cuestionario","Quiz","Kuwis"],["Progres","진도","Progress","進捗","进度","Progreso","Progrès","Pag-usad"],["Versi","번역본","Versions","訳","译本","Versiones","Versions","Bersyon"],
+["Ayat hari ini · {1}","오늘의 구절 · {1}","Verse of the day · {1}","今日の聖句 · {1}","今日经文 · {1}","Versículo del día · {1}","Verset du jour · {1}","Talata ngayong araw · {1}"],
+["Pola tata bahasa: {1}","문법 패턴: {1}","Grammar pattern: {1}","文法パターン: {1}","语法要点：{1}","Patrón gramatical: {1}","Structure grammaticale : {1}","Padron ng balarila: {1}"],
+["Buka","열기","Open","開く","打开","Abrir","Ouvrir","Buksan"],["🔔 Pengingat","🔔 알림","🔔 Reminder","🔔 リマインダー","🔔 提醒","🔔 Recordatorio","🔔 Rappel","🔔 Paalala"],
+["Pengingat terjadwal butuh versi Android","예약 알림은 안드로이드 앱이 필요합니다","Scheduled reminders need the Android version","予約通知にはAndroid版が必要です","定时提醒需要安卓版","Los recordatorios programados requieren la versión Android","Les rappels programmés nécessitent la version Android","Kailangan ng Android na bersyon para sa naka-iskedyul na paalala"],
+["Aktif selama halaman terbuka.","페이지가 열려 있는 동안 작동합니다.","Active while the page is open.","ページを開いている間のみ有効です。","仅在页面打开时有效。","Activo mientras la página esté abierta.","Actif tant que la page est ouverte.","Aktibo habang bukas ang pahina."],
+["Ayat hari ini","오늘의 구절","Verse of the day","今日の聖句","今日经文","Versículo del día","Verset du jour","Talata ngayong araw"],
+["(belum diisi — ketuk ayat lalu ✎ Teks)","(비어 있음 — 구절을 누르고 ✎ 본문)","(empty — tap the verse, then ✎ Text)","(未入力 — 節をタップして ✎ 本文)","(未填写 — 点按经文后选 ✎ 文本)","(vacío — toca el versículo y luego ✎ Texto)","(vide — touchez le verset puis ✎ Texte)","(walang laman — i-tap ang talata, saka ✎ Teksto)"],
+["(belum diisi)","(비어 있음)","(empty)","(未入力)","(未填写)","(vacío)","(vide)","(walang laman)"],
+["Belum ada di kamus contoh.","예시 사전에 없습니다.","Not in the sample dictionary.","サンプル辞書にありません。","示例词典中没有。","No está en el diccionario de ejemplo.","Absent du dictionnaire d'exemple.","Wala sa sample na diksyunaryo."],
+["+ Kartu","+ 카드","+ Card","+ カード","+ 卡片","+ Tarjeta","+ Carte","+ Card"],["Ayat","구절","Verse","節","经文","Versículo","Verset","Talata"],
+["Sudah ada di kartu","이미 카드에 있습니다","Already in cards","すでにカードにあります","卡片中已有","Ya está en las tarjetas","Déjà dans les cartes","Nasa mga card na"],
+["Ditambahkan ke kartu","카드에 추가했습니다","Added to cards","カードに追加しました","已加入卡片","Añadido a las tarjetas","Ajouté aux cartes","Idinagdag sa mga card"],
+["Suara tidak tersedia di perangkat ini","이 기기에서는 음성을 쓸 수 없습니다","Speech is not available on this device","この端末では音声を使えません","本设备不支持语音","La voz no está disponible en este dispositivo","La voix n'est pas disponible sur cet appareil","Walang boses sa device na ito"],
+["Cari kata (한국어 / Indonesia / arti)","단어 검색 (학습어 / 인도네시아어 / 뜻)","Search words (target / Indonesian / meaning)","単語検索（学習言語 / インドネシア語 / 意味）","搜索词语（学习语言/印尼语/词义）","Buscar palabras (idioma / indonesio / significado)","Chercher un mot (langue / indonésien / sens)","Maghanap ng salita (wika / Indones / kahulugan)"],
+["Kata tidak ditemukan di kamus.","사전에서 찾을 수 없습니다.","Word not found in the dictionary.","辞書に見つかりません。","词典中未找到。","Palabra no encontrada en el diccionario.","Mot introuvable dans le dictionnaire.","Walang nahanap na salita sa diksyunaryo."],
+["Belum ada kartu. Ketuk kata di ayat, lalu pilih \"+ Kartu\".","카드가 없습니다. 구절의 단어를 누르고 \"+ 카드\"를 선택하세요.","No cards yet. Tap a word in a verse, then choose \"+ Card\".","カードがありません。節の単語をタップして「+ カード」を選んでください。","还没有卡片。点按经文中的单词，选择“+ 卡片”。","Aún no hay tarjetas. Toca una palabra y elige \"+ Tarjeta\".","Aucune carte. Touchez un mot puis choisissez « + Carte ».","Wala pang card. I-tap ang salita, saka piliin ang \"+ Card\"."],
+["Semua kartu hari ini selesai. Total {1} kartu.","오늘 카드를 모두 마쳤습니다. 총 {1}장.","All cards done for today. {1} cards in total.","今日のカードは完了。合計{1}枚。","今天的卡片已完成。共{1}张。","Todas las tarjetas de hoy están listas. Total: {1}.","Toutes les cartes du jour sont faites. Total : {1}.","Tapos na ang lahat ng card ngayon. Kabuuan: {1}."],
+["Lihat jawaban","정답 보기","Show answer","答えを見る","查看答案","Ver respuesta","Voir la réponse","Ipakita ang sagot"],["Lupa","모름","Forgot","忘れた","忘了","Olvidé","Oublié","Nakalimutan"],["Ingat","기억함","Got it","覚えた","记得","Recordé","Retenu","Naalala"],
+["Tersisa {1} kartu","남은 카드 {1}장","{1} cards left","残り{1}枚","剩余{1}张","Quedan {1} tarjetas","{1} cartes restantes","{1} card ang natitira"],
+["Isi partikel yang kosong:","빈칸에 알맞은 조사를 넣으세요:","Fill in the missing particle:","空欄に助詞を入れてください:","填入空缺的助词：","Completa la partícula que falta:","Complétez la particule manquante :","Punan ang nawawalang partikulo:"],
+["Arti \"{1}\"?","\"{1}\"의 뜻은?","Meaning of \"{1}\"?","「{1}」の意味は？","“{1}”的意思是？","¿Significado de \"{1}\"?","Sens de « {1} » ?","Ano ang kahulugan ng \"{1}\"?"],
+["Padanan Korea untuk \"{1}\"?","\"{1}\"에 해당하는 한국어는?","Korean equivalent of \"{1}\"?","「{1}」に当たる韓国語は？","“{1}”对应的韩语是？","¿Equivalente coreano de \"{1}\"?","Équivalent coréen de « {1} » ?","Katumbas sa Korean ng \"{1}\"?"],
+["Kata {1} untuk \"{2}\"?","\"{2}\"에 해당하는 {1}는?","{1} word for \"{2}\"?","「{2}」を{1}で言うと？","“{2}”用{1}怎么说？","¿Palabra en {1} para \"{2}\"?","Mot en {1} pour « {2} » ?","Salitang {1} para sa \"{2}\"?"],
+["Skor {1}/{2}","점수 {1}/{2}","Score {1}/{2}","スコア {1}/{2}","得分 {1}/{2}","Puntaje {1}/{2}","Score {1}/{2}","Puntos {1}/{2}"],
+["Main lagi","다시 하기","Play again","もう一度","再玩一次","Jugar otra vez","Rejouer","Ulitin"],["Lanjut","다음","Next","次へ","下一题","Siguiente","Suivant","Susunod"],
+["{1}/{2} ayat dibaca","{1}/{2}구절 읽음","{1}/{2} verses read","{1}/{2}節を読了","已读 {1}/{2} 节","{1}/{2} versículos leídos","{1}/{2} versets lus","{1}/{2} talata ang nabasa"],
+["Rencana hari ini: {1} dari {2} ayat","오늘 계획: {2}구절 중 {1}","Today's plan: {1} of {2} verses","今日の計画: {2}節中{1}節","今日计划：{2}节中的{1}节","Plan de hoy: {1} de {2} versículos","Plan du jour : {1} sur {2} versets","Plano ngayon: {1} sa {2} talata"],
+["Target −","목표 −","Goal −","目標 −","目标 −","Meta −","Objectif −","Target −"],["Target +","목표 +","Goal +","目標 +","目标 +","Meta +","Objectif +","Target +"],
+["🔥 Rangkaian: {1} hari","🔥 연속: {1}일","🔥 Streak: {1} days","🔥 連続: {1}日","🔥 连续：{1}天","🔥 Racha: {1} días","🔥 Série : {1} jours","🔥 Sunod-sunod: {1} araw"],
+["Ayat tersimpan","저장한 구절","Saved verses","保存した節","已收藏经文","Versículos guardados","Versets enregistrés","Mga naka-save na talata"],
+["Belum ada. Ketuk ☆ Simpan di panel ayat.","아직 없습니다. 구절 패널에서 ☆ 저장을 누르세요.","None yet. Tap ☆ Save in the verse panel.","まだありません。節パネルで ☆ 保存 をタップ。","暂无。在经文面板点按 ☆ 收藏。","Aún no hay. Toca ☆ Guardar en el panel del versículo.","Aucun pour l'instant. Touchez ☆ Enregistrer dans le panneau du verset.","Wala pa. I-tap ang ☆ I-save sa panel ng talata."],
+["Versi terpasang","설치된 번역본","Installed versions","導入済みの訳","已安装译本","Versiones instaladas","Versions installées","Mga naka-install na bersyon"],
+["bawaan","기본","built-in","標準","内置","incluida","intégrée","built-in"],["{1} ayat","{1}구절","{1} verses","{1}節","{1}节","{1} versículos","{1} versets","{1} talata"],["Hapus","삭제","Delete","削除","删除","Eliminar","Supprimer","Burahin"],
+["📥 Impor file .json","📥 .json 파일 가져오기","📥 Import .json file","📥 .jsonファイルを取り込む","📥 导入 .json 文件","📥 Importar archivo .json","📥 Importer un fichier .json","📥 Mag-import ng .json"],
+["+ Versi kosong","+ 빈 번역본","+ Empty version","+ 空の訳","+ 空白译本","+ Versión vacía","+ Version vide","+ Walang lamang bersyon"],
+["Format file impor","가져오기 파일 형식","Import file format","取り込みファイル形式","导入文件格式","Formato del archivo","Format du fichier","Format ng import file"],
+["Kunci ayat harus sama dengan nama ayat di aplikasi.","구절 키는 앱의 구절 이름과 같아야 합니다.","Verse keys must match the verse names in the app.","節のキーはアプリ内の節名と一致させてください。","经文键名须与应用中的经文名称一致。","Las claves deben coincidir con los nombres de versículo de la app.","Les clés doivent correspondre aux noms de versets de l'application.","Dapat tugma ang susi ng talata sa pangalan sa app."],
+["Soal lisensi","라이선스","Licensing","ライセンス","版权说明","Licencias","Licences","Lisensya"],
+["Versi bawaan dianggap domain publik (tetap periksa). Versi modern biasanya berhak cipta: impor hanya jika Anda berhak, dan jangan dirilis publik tanpa izin.","기본 번역본은 퍼블릭 도메인으로 여겨집니다(직접 확인하세요). 현대 번역본은 보통 저작권이 있으니, 사용 권리가 있을 때만 가져오고 허락 없이 공개하지 마세요.","Built-in versions are considered public domain (please verify). Modern versions are usually copyrighted: import only if you have the right, and do not publish without permission.","標準の訳はパブリックドメインとされています(各自で確認を)。現代訳は通常著作権があるため、権利がある場合のみ取り込み、許可なく公開しないでください。","内置译本被视为公有领域（请自行核实）。现代译本通常受版权保护：仅在您有权使用时导入，未经许可请勿公开发布。","Las versiones incluidas se consideran de dominio público (verifícalo). Las modernas suelen tener derechos de autor: impórtalas solo si tienes derecho y no las publiques sin permiso.","Les versions intégrées sont considérées comme du domaine public (à vérifier). Les versions modernes sont généralement protégées : importez-les seulement si vous en avez le droit et ne les publiez pas sans autorisation.","Itinuturing na public domain ang mga built-in na bersyon (suriin pa rin). Karaniwang may copyright ang makabago: mag-import lang kung may karapatan, at huwag ilathala nang walang pahintulot."],
+["Perjanjian Lama","구약","Old Testament","旧約聖書","旧约","Antiguo Testamento","Ancien Testament","Lumang Tipan"],["Perjanjian Baru","신약","New Testament","新約聖書","新约","Nuevo Testamento","Nouveau Testament","Bagong Tipan"],
+["Penggenapan","성취","Fulfillment","成就","应验","Cumplimiento","Accomplissement","Katuparan"],["Bayangan","예표","Foreshadowing","予型","预表","Prefiguración","Préfiguration","Hudyat"],["Paralel","병행","Parallel","並行","平行","Paralelo","Parallèle","Kahalintulad"],
+["Menurut tafsir umum; tafsir bisa berbeda. Baca ayatnya di Alkitab Anda.","일반적인 해석에 따른 것이며 해석은 다를 수 있습니다. 성경에서 직접 확인하세요.","Based on common interpretation; views may differ. Read the verses in your own Bible.","一般的な解釈に基づきます。解釈は異なる場合があります。聖書で確認してください。","依据通行解经，不同传统可能有异。请在您的圣经中核对。","Según la interpretación común; puede haber otras. Lee los versículos en tu Biblia.","Selon l'interprétation courante ; d'autres existent. Lisez les versets dans votre Bible.","Batay sa karaniwang pagpapakahulugan; maaaring magkaiba. Basahin ang mga talata sa iyong Bibliya."],
+["Belum ada rujukan untuk ayat ini.","이 구절의 참조 구절이 아직 없습니다.","No references for this verse yet.","この節の参照箇所はまだありません。","本节暂无相关经文。","Aún no hay referencias para este versículo.","Aucune référence pour ce verset.","Wala pang kaugnay na talata."],
+["Penjelasan mengacu pada teks versi bawaan.","설명은 기본 번역본 본문을 기준으로 합니다.","Explanations refer to the built-in version's text.","解説は標準の訳の本文に基づきます。","讲解以内置译本文本为准。","Las explicaciones se basan en el texto de la versión incluida.","Les explications se rapportent au texte de la version intégrée.","Batay sa teksto ng built-in na bersyon ang paliwanag."],
+["Pilih versi buatan sendiri dulu (Belajar > Versi)","먼저 직접 만든 번역본을 선택하세요 (학습 > 번역본)","Choose a custom version first (Study > Versions)","先に自作の訳を選んでください(学習 > 訳)","请先选择自建译本（学习 > 译本）","Elige primero una versión propia (Estudiar > Versiones)","Choisissez d'abord une version personnelle (Étudier > Versions)","Pumili muna ng sariling bersyon (Mag-aral > Bersyon)"],
+["Kode kosong atau sudah dipakai","코드가 비었거나 이미 사용 중입니다","Code is empty or already used","コードが空か既に使用されています","代码为空或已被使用","Código vacío o ya usado","Code vide ou déjà utilisé","Walang code o gamit na"],
+["{1} ayat cocok dengan data aplikasi","앱 데이터와 일치하는 구절 {1}개","{1} verses match the app data","アプリのデータと一致した節: {1}","{1} 节与应用数据匹配","{1} versículos coinciden con la app","{1} versets correspondent aux données","{1} talata ang tugma sa app"],
+["Format file tidak sesuai","파일 형식이 맞지 않습니다","Invalid file format","ファイル形式が正しくありません","文件格式不正确","Formato de archivo no válido","Format de fichier invalide","Maling format ng file"],
+["Bahasa ini sudah memakai huruf Latin.","이 언어는 이미 라틴 문자를 씁니다.","This language already uses Latin letters.","この言語はすでにラテン文字です。","该语言已使用拉丁字母。","Este idioma ya usa letras latinas.","Cette langue utilise déjà l'alphabet latin.","Latin na ang gamit ng wikang ito."],
+["Arti dalam bahasa Indonesia.","뜻: 인도네시아어.","Meanings are in Indonesian.","意味はインドネシア語です。","释义为印尼语。","Los significados están en indonesio.","Les sens sont en indonésien.","Ang kahulugan ay sa Indones."],
+["Arti dalam bahasa Korea.","뜻: 한국어.","Meanings are in Korean.","意味は韓国語です。","释义为韩语。","Los significados están en coreano.","Les sens sont en coréen.","Ang kahulugan ay sa Korean."],
+["Penjelasan dalam bahasa Indonesia.","설명은 인도네시아어입니다.","Explanations are in Indonesian.","解説はインドネシア語です。","讲解为印尼语。","Las explicaciones están en indonesio.","Les explications sont en indonésien.","Ang paliwanag ay sa Indones."],
+["Penjelasan dalam bahasa Inggris.","설명은 영어입니다.","Explanations are in English.","解説は英語です。","讲解为英语。","Las explicaciones están en inglés.","Les explications sont en anglais.","Ang paliwanag ay sa Ingles."]
+];
+const I18N={},PAT=[];
+UIL.slice(1).forEach((L,i)=>{I18N[L]={};ROWS.forEach(r=>I18N[L][r[0]]=r[i+1])});
+ROWS.filter(r=>/\{1\}/.test(r[0])).sort((a,b)=>b[0].length-a[0].length).forEach(r=>PAT.push([new RegExp('^'+r[0].split(/\{\d\}/).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('(.+?)')+'$'),r[0]]));
+function tr(s){const D=I18N[S.ui];if(!D)return s;if(D[s]!==undefined)return D[s];for(const[p,k]of PAT){const m=s.match(p);if(m){let o=D[k];if(o===undefined)return s;m.slice(1).forEach((x,i)=>o=o.replace('{'+(i+1)+'}',()=>tr(x)));return o}}return s}
+function walk(n){if(n.nodeType===3){const v=n.nodeValue,t=v.trim();if(t&&!(n.parentElement&&n.parentElement.closest('#list,#dl,.ko,.id,textarea,script,style'))){const r=tr(t);if(r!==t)n.nodeValue=v.replace(t,()=>r)}}
+  else if(n.nodeType===1&&!/^(SCRIPT|STYLE|TEXTAREA|SELECT)$/.test(n.tagName)&&!(n.closest&&n.closest('#list,#dl'))){if(n.placeholder){const r=tr(n.placeholder);if(r!==n.placeholder)n.placeholder=r}n.childNodes.forEach(walk)}}
+const MO=new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(walk)));
+function initUI(){if(!S.ui){S.ui={ko:'ko',en:'en',ja:'ja',zh:'zh',es:'es',fr:'fr',fil:'tl',tl:'tl'}[(navigator.language||'id').slice(0,2)]||'id';save()}
+  document.documentElement.lang=S.ui;const u=$('vUi');u.innerHTML=UIL.map(l=>'<option value="'+l+'">🌐 '+UIN[l]+'</option>').join('');u.value=S.ui;u.onchange=e=>{S.ui=e.target.value;save();location.reload()};
+  if(I18N[S.ui]){walk(document.body);MO.observe(document.body,{childList:true,subtree:true})}}
+/* ===== KONSEP: kata yang sama maknanya antar bahasa (urutan: ko|en|ja|zh|es|fr|tl|id) ===== */
+const CONC={};
+`begin|태초|beginning|はじめ|起初|principio|commencement|pasimula|mulanya
+god|하나님|God|神|神|Dios|Dieu|Dios|Allah
+create|창조하다|create|創造る|创造|crear|créer|lumikha|menciptakan
+sky|하늘|heaven|天|天|cielo|ciel|langit|langit
+earth|땅|earth|地|地|tierra|terre|lupa|bumi
+skyearth|천지|heaven and earth|天地|天地|cielo y tierra|ciel et terre|langit at lupa|langit dan bumi
+lord|여호와|LORD|ヱホバ|耶和华|Jehová|l'Éternel|Panginoon|TUHAN
+shepherd|목자|shepherd|牧者|牧者|pastor|berger|pastor|gembala
+lack|부족하다|lack|乏しい|缺乏|faltar|manquer|magkulang|kekurangan
+my|나의|my|わが|我的|mi|mon|aking|-ku
+i|나|I|わたし|我|yo|je|ako|aku
+not|않다|not|ない|不|no|ne ... pas|hindi|tidak
+nothing|아무것도|nothing|何も|什么都|nada|rien|wala|tidak ada apa pun
+will|~할 것이다|will|〜だろう|将|(futuro)|(futur)|(aspeto ng hinaharap)|akan
+love|사랑하다|love|愛する|爱|amar|aimer|umibig|mengasihi
+world|세상|world|世|世界|mundo|monde|sanglibutan|dunia
+onlyson|독생자|only begotten Son|獨子|独生子|Hijo unigénito|Fils unique|bugtong na Anak|Anak tunggal
+believe|믿다|believe|信ずる|信|creer|croire|sumampalataya|percaya
+perish|멸망하다|perish|亡びる|灭亡|perecer|périr|mapahamak|binasa
+eternal|영원한|everlasting|永遠の|永远的|eterno|éternel|walang hanggan|kekal
+eternallife|영생|eternal life|永遠の生命|永生|vida eterna|vie éternelle|buhay na walang hanggan|hidup kekal
+give|주다|give|賜う|赐给|dar|donner|magbigay|memberi
+whoever|누구든지|whoever|すべて…者|一切…的人|todo aquel que|quiconque|sinuman|barangsiapa
+dont|~하지 마라|do not|〜するな|不要|no (imperativo)|ne ... pas (ordre)|huwag|jangan
+have|가지다|have|持つ|拥有|tener|avoir|magkaroon|memiliki
+obtain|얻다|obtain|得る|得|obtener|obtenir|makamit|memperoleh
+life|생명|life|生命|生命|vida|vie|buhay|hidup
+honor|-시-|(honorific)|給ふ|(敬语)|(honorífico)|(honorifique)|(paggalang)|(akhiran hormat)
+surely|반드시|surely|必ず|必|ciertamente|certainement|tiyak|pasti
+notexist|없다|not exist|ない|没有|no haber|ne pas exister|wala|tidak ada`.split('\n').forEach(r=>{const p=r.split('|'),o={};['ko','en','ja','zh','es','fr','tl','id'].forEach((l,i)=>o[l]=p[i+1]);CONC[p[0]]=o});
+const CM={ko:'태초=begin,하나님=god,천지=skyearth,창조하다=create,여호와=lord,목자=shepherd,부족하다=lack,나=i,세상=world,사랑하다=love,독생자=onlyson,믿다=believe,멸망하다=perish,영생=eternallife,얻다=obtain',
+en:'beginning=begin,God=god,created=create,heaven=sky,earth=earth,LORD=lord,shepherd=shepherd,shall=will,want=lack,loved=love,world=world,gave=give,whosoever=whoever,believeth=believe,perish=perish,everlasting=eternal',
+ja:'元始=begin,神=god,天地=skyearth,創造り=create,給ふ=honor,ヱホバ=lord,わが=my,牧者=shepherd,乏しき=lack,あらじ=notexist,獨子=onlyson,賜ふ=give,世=world,愛し=love,給へり=honor,信ずる=believe,亡びず=perish,永遠の生命=eternallife',
+zh:'起初=begin,神=god,创造=create,天地=skyearth,耶和华=lord,牧者=shepherd,必=surely,缺乏=lack,爱=love,世人=world,独生子=onlyson,赐给=give,信=believe,灭亡=perish,永生=eternallife',
+es:'principio=begin,creó=create,Dios=god,cielos=sky,tierra=earth,Jehová=lord,pastor=shepherd,nada=nothing,faltará=lack,amó=love,mundo=world,unigénito=onlyson,creyere=believe,eterna=eternal',
+fr:'commencement=begin,Dieu=god,créa=create,cieux=sky,terre=earth,Éternel=lord,berger=shepherd,manquerai=lack,rien=nothing,aimé=love,monde=world,donné=give,unique=onlyson,quiconque=whoever,croit=believe,périsse=perish,éternelle=eternal',
+tl:'pasimula=begin,nilalang=create,Dios=god,langit=sky,lupa=earth,Panginoon=lord,aking=my,pastor=shepherd,hindi=not,magkukulang=lack,pagibig=love,sanglibutan=world,ibinigay=give,bugtong=onlyson,sinomang=whoever,sumampalataya=believe,huwag=dont,mapahamak=perish,magkaroon=have,buhay=life,hanggan=eternal',
+id:'mulanya=begin,dijadikan=create,menjadikan=create,langit=sky,bumi=earth,gembala=shepherd,kekurangan=lack,Tuhan=lord,takkan=not,dunia=world,mengasihi=love,percaya=believe,binasa=perish,kekal=eternal,tunggal=onlyson'};
+const CMAP={};Object.keys(CM).forEach(l=>CM[l].split(',').forEach(p=>{const [w,c]=p.split('=');CMAP[l+':'+w]=c}));
+const gl=(l,e,B)=>{const c=CMAP[l+':'+e[0]];return (c&&CONC[c]&&CONC[c][B])||(e.length>2?e[2]:e[1])};
+const hitOK=(l,c)=>{const e=find(l,c);return e&&(l===LA||CMAP[l+':'+e[0]])};
+/* ===== Penjelasan bahasa Inggris (dipakai bila bahasa pembanding bukan Indonesia). [judul, penjelasan, [arti contoh]] ===== */
+const GEN={
+"Kejadian 1:1":{
+ko:[["에 — time/place particle","에 follows time or place words: 'at / on / to'.",["I get up in the morning.","I go to school."]],["이/가 — subject particle","하나님이 marks God as the doer. Use 이 after a consonant, 가 after a vowel.",["A friend comes.","The teacher speaks."]],["을/를 — object particle","천지를 marks what is created. 를 after a vowel, 을 after a consonant.",["I eat rice.","I read a book."]],["-시- (honorific) and -니라","시 honors the subject (God). -니라 is an old narrative ending.",["The teacher comes (honorific).","Father reads a book (honorific)."]]],
+id:[["Passive di- (dijadikan)","The prefix di- makes a passive: 'dijadikan Allah' = made by God. Korean uses the active 창조하시니라.",["The book is read by Ani.","The house was built by father."]],["Pada + time","'Pada' marks time, like the particle 에 in Korean.",["In the morning I study.","That night it rained."]],["akan (old object marker)","In old Indonesian 'akan' can mark the object. Modern: 'menjadikan langit'.",["He believes in God."]]],
+en:[["Simple past (created)","An action completed in the past: verb + -ed. 'God created'.",[]],["The article 'the'","'the' points to a specific, known thing: the earth.",[]],["in + period of time","'in' goes with periods of time: in the beginning, in the morning, in 2026.",[]]],
+es:[["Pretérito (creó)","A completed past action, third person: crear → creó.",["She spoke with me.","He sang a song."]],["Articles el/la/los","Spanish nouns have gender: el principio (m), la tierra (f), los cielos (plural).",["the book","the house"]],["Free word order","The subject may follow the verb: 'creó Dios' = Dios creó.",["Juan arrived."]]],
+fr:[["Passé simple (créa)","A literary past tense for narration: créer → créa (third person).",["He spoke.","She sang."]],["au = à + le","Contraction: au commencement = in the beginning.",["I go to the market."]],["Articles les/la","les = plural, la = feminine singular: les cieux, la terre.",["the books","the house"]]],
+ja:[["を — object particle","を marks the object: 天地を = heaven and earth (what is created).",["I read a book.","I drink water."]],["給ふ — classical honorific","Added after a verb to honor the subject (God). Modern: 〜なさる / 〜られる.",["The teacher came (honorific)."]],["Classical Japanese (文語)","This version is classical and omits が: 神天地を = 神が天地を. Modern Japanese uses が.",["God created the world."]]],
+zh:[["SVO word order","Subject + verb + object, no particles: 神创造天地 = God creates heaven and earth.",["I drink water.","He studies Chinese."]],["Verbs don't conjugate","Verbs do not change for tense; time words such as 起初 show when.",["Yesterday I went to school.","Tomorrow I will go."]],["Compound words: 天地","天 (sky) + 地 (earth) = the universe. Many words are built from two characters.",["sky","earth, land"]]],
+tl:[["nang — when/at","nang pasimula = in the beginning. Nang marks time or manner.",["When he arrived, I left."]],["Object focus: nilalang","nilalang = was created (object-focus verb, past). The doer takes ng, the focused item takes ang. Like the Indonesian passive di-.",["The bread was eaten by the child.","I read the book."]],["ang / ng / ay","ang marks the topic, ng the doer or possessor, ay links subject and predicate.",["The child is happy."]]]},
+"Mazmur 23:1":{
+ko:[["은/는 — topic particle","여호와는: 'as for the LORD'. Marks the topic or contrast. 는 after a vowel, 은 after a consonant.",["I am a student.","As for the book, it is on the desk."]],["의 — possessive","나의 목자 = my shepherd. 의 shows possession, often shortened to 내/제.",["a friend's house","our love"]],["이다 + -니 (cause/continuation)","목자시니: 목자 + 이시다 (honorific 'is') + 니 'because/so'.",["Because it's raining, I stay home."]],["없다 — there is not","부족함이 없다 = there is no lack. Pattern: ~이/가 없다.",["There is no time.","I have no money."]]],
+id:[["Particle -lah","-lah adds emphasis: 'Tuhanlah' = the LORD alone. Like the topic particle 는.",["He is my teacher.","I am the one who went."]],["Suffix -ku (my)","-ku = my. 'Gembalaku' = 나의 목자. Pattern: noun + -ku/-mu/-nya.",["My house is big.","Your book is new."]],["ke-...-an (kekurangan)","The circumfix ke-an forms nouns: kurang → kekurangan (= 부족).",["healthy → health","happy → joy"]],["takkan = tidak akan","Short for 'tak' + 'akan'. Korean: ~지 않을 것이다.",["I will not forget."]]],
+en:[["to be: is","is = 'am/are/is' for he/she/it. 'X is Y' states identity.",[]],["Possessive 'my'","my goes before the noun: my shepherd.",[]],["shall (archaic)","'I shall not want' = I will not lack. Here 'want' means lack, not desire.",[]]],
+es:[["ser: es","es = is (ser, third person), used for identity.",["She is a doctor.","This is my house."]],["Possessive mi","mi = my, before the noun: mi pastor.",["my book","your house"]],["Future (faltará)","Infinitive + -á for third person: faltar → faltará = will lack.",["Tomorrow he will speak."]]],
+fr:[["être: est","est = is (être, il/elle). L'Éternel est mon berger = The LORD is my shepherd.",["She is a doctor.","This is my house."]],["ne ... rien","ne ... rien = nothing: je ne manquerai de rien = I will lack nothing.",["I know nothing."]],["Futur simple","Infinitive + ending: manquer → manquerai = I will lack.",["I will speak tomorrow."]]],
+ja:[["は — topic particle","ヱホバは = as for the LORD. Marks the topic.",["I am a student.","This is a book."]],["なり — is (classical)","なり = です/である in classical Japanese: 牧者なり = is a shepherd.",["This is a book."]],["〜じ — classical negation","あらじ = will not be. Modern: 乏しいことはない.",["I don't go.","I don't eat."]]],
+zh:[["是 — to be","是 links two things: 耶和华是牧者 = the LORD is a shepherd.",["I am a student.","This is a book."]],["的 — possessive","我的牧者 = my shepherd. 的 links owner and thing.",["my book","the teacher's house"]],["必不 / 不至 — negation","必 = surely, 不 = not; 必不至 = surely will not reach. Modern: 一定不会.",["I don't go.","He won't come."]]],
+tl:[["ay — linker","Ang Panginoon ay aking pastor = The LORD is my shepherd. Pattern: Ang + subject + ay + predicate.",["The teacher is kind.","I am a student."]],["Possessive pronouns","aking = my (before the noun). Other form: aklat ko = my book (after the noun).",["my book","your house"]],["hindi + future aspect","hindi = not. magkukulang = will lack: the first syllable is repeated for the future (magkulang → magkukulang).",["I will cook tomorrow.","I will not go."]]]},
+"Yohanes 3:16":{
+ko:[["-는 + noun (modifier)","믿는 자 = one who believes. Verb + 는 turns a verb into a noun modifier (present).",["a person who eats","a book I read"]],["-마다 — every","자마다 = every person. Attached after a noun.",["I pray every day.","Everyone is different."]],["-지 않다 — negation","멸망하지 않고 = not perishing, and... Pattern: verb + 지 않다.",["I don't go.","Slept without eating."]],["-게 하다 — make/let","얻게 하다 = cause (them) to obtain. A causative pattern.",["Makes (someone) laugh.","Had (someone) go."]]],
+id:[["supaya / sehingga","supaya = purpose (~도록, ~려고). sehingga = result.",["I study so that I pass.","It rained so hard that it flooded."]],["barangsiapa = whoever","A general connector, like ~는 자마다.",["Whoever studies will succeed."]],["Prefix ber- (beroleh)","ber- + root forms a verb: oleh → beroleh (to obtain).",["work → to work","play → to play"]],["melainkan — but (after a negative)","Used after a negative: 'jangan binasa, melainkan hidup'.",["Not red, but blue."]]],
+en:[["so ... that","'so loved ... that he gave' = loved so much that he gave.",[]],["Irregular verbs","give → gave. Many common verbs do not take -ed.",[]],["-eth (archaic)","believeth = believes. The ending -eth is the old third-person singular.",[]]],
+es:[["de tal manera ... que","'in such a way ... that': shows degree and result.",["It rained so much that we stayed."]],["para que + subjunctive","para que = so that, followed by the subjunctive: no se pierda, tenga.",["I study so that you learn."]],["Present perfect","haber + participle: ha dado = has given.",["I have eaten."]]],
+fr:[["Passé composé","avoir + participle: a aimé, a donné = loved, gave.",["I ate.","He spoke."]],["afin que + subjunctive","afin que = so that, followed by the subjunctive: périsse, ait.",["I speak slowly so that you understand."]],["ne ... point","point = pas in old style: ne périsse point = may not perish.",["I have no money (old style)."]]],
+ja:[["〜ほどに — to the extent","賜ふほどに = to the point of giving. Modern: 〜ほど.",["So happy I could cry."]],["の — possessive/modifier","永遠の生命 = eternal life; の links a modifier to a noun.",["my book","Japanese food"]],["〜ず — not (classical)","亡びず = does not perish. Modern: 滅びない.",["not knowing","without drinking or eating"]]],
+zh:[["将 (like 把)","将他的独生子赐给他们 = give his only Son to them. The object moves before the verb.",["I give you the book.","Please close the door."]],["甚至 — even to the point","甚至 marks an extreme degree; in modern use it also means 'even'.",["He doesn't even know."]],["叫 ... 反得","叫 = so that (classical; modern 使). 反 = on the contrary: 反得永生 = instead receive eternal life.",["This makes me happy.","He didn't cry; he laughed instead."]]],
+tl:[["gayon na lamang","gayon na lamang ang ... na = so great ... that.",["I am so happy."]],["upang — so that","upang = so that (purpose). Sinomang = whoever.",["I study so that I pass."]],["huwag and kundi","huwag = don't (prohibition). kundi = but rather, used after a negative.",["Don't leave.","Not red but blue."]]]}
+};
+const REFSEN={
+"Kejadian 1:1":["Heaven was made by the word of the LORD.","The LORD is described as Creator of heaven and earth.","The Word was in the beginning and all things were made through him. A direct echo of Genesis's opening.","All things in heaven and earth were created in and through Christ.","By faith we understand that the universe was formed by God's word.","Praise to God for creating all things."],
+"Mazmur 23:1":["Prophecy that the LORD himself will seek and shepherd his sheep. Christian tradition links it to Jesus as shepherd (John 10).","The LORD pictured as a shepherd carrying lambs; linked to Jesus' ministry.","Those who seek the LORD lack nothing good.","Jesus calls himself the good shepherd who lays down his life for the sheep.","Jesus is called the great shepherd of the sheep.","Christ is called the chief Shepherd who is to appear.","God will supply every need, in line with the theme of lacking nothing."],
+"Yohanes 3:16":["The bronze serpent lifted up so that those who look live. John 3:14-15 connects it with the lifting up of the Son of Man.","Abraham did not withhold his only son; often read as a foreshadowing of God giving his Son.","Prophecy of the Lord's servant bearing the sins of many; Christian tradition sees it fulfilled in Christ (e.g. 1 Peter 2:24).","God shows his love: Christ died for us while we were still sinners.","God did not spare his own Son but gave him up for us.","God's love is shown in sending his only Son.","Because of his great love, God made us alive with Christ."]};
+const EL=()=>LB==='id'?'id':'en';
+function gnotes(v,l){const a=v['g'+l]||[];if(EL()==='id')return a;const en=(GEN[v.ref]||{})[l];return en?a.map((n,i)=>en[i]?{t:en[i][0],e:en[i][1],x:n.x.map((p,j)=>[p[0],l==='en'?'':(en[i][2][j]!==undefined?en[i][2][j]:p[1])])}:n):a}
+/* daftar ayat */
+function sel(i){document.querySelectorAll('.v').forEach((e,k)=>e.classList.toggle('on',k===i))}
+function render(){
+  $('list').className=S.hide==1?'hide-id':S.hide==2?'hide-ko':'';
+  $('list').innerHTML=BIBLE.map((v,i)=>'<div class="v'+(i===cur?' on':'')+(prog.read[v.ref]?' rd':'')+'" data-i="'+i+'"><div class="ko"><b>'+v.ref.split(' ').pop()+(prog.fav[v.ref]?'★':'')+(REFS[v.ref]?'🔗':'')+'</b>'+show(v,LA)+reading(v,LA)+'</div><div class="id">'+show(v,LB)+reading(v,LB)+'</div></div>').join('');
+  $('cHide').textContent='Tebak: '+['off','sembunyi kanan','sembunyi kiri'][S.hide];
+  $('cRom').textContent='Bacaan: '+(!S.rom?'off':(RL[LA]||RL[LB])?(S.rom==2&&(LA==='ja'||LB==='ja')?'kana + romaji':(RL[LA]||RL[LB])):'huruf Latin');$('cEnd').textContent='Warna akhiran: '+(S.end?'on':'off');$('cK').textContent=LANGS[LA].n+' ('+cvr(LA).name+')';$('cI').textContent=LANGS[LB].n+' ('+cvr(LB).name+')';
+  vod();
+}
+function vod(){const d=new Date(),i=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5)%BIBLE.length,v=BIBLE[i];
+  $('vod').innerHTML='<b>Ayat hari ini · '+v.ref+'</b><div class="ko">'+esc(v[LA])+'</div><div>'+esc(v[LB])+'</div><small>Pola tata bahasa: '+esc(v['g'+LA][0].t)+'</small><div class="row"><button id="vo">Buka</button><button id="rem">🔔 Pengingat</button></div>';
+  $('vo').onclick=()=>{cur=i;$('sel').value=i;sel(i);openSheet()};
+  $('rem').onclick=async()=>{if(!('Notification' in window)){toast('Pengingat terjadwal butuh versi Android');return}const p=await Notification.requestPermission();if(p==='granted'){new Notification(tr('Ayat hari ini'),{body:v.ref+' — '+v[LA]});toast('Aktif selama halaman terbuka.')}}}
+$('list').onclick=e=>{const v=e.target.closest('.v');if(!v)return;
+  if(S.hide){const col=e.target.closest(S.hide==1?'.id':'.ko');if(col&&!v.classList.contains('rev')){v.classList.add('rev');return}}
+  cur=+v.dataset.i;$('sel').value=cur;sel(cur);const t=e.target.closest('.t.hit');
+  if(t){$('sheet').classList.remove('open');wordPop(t.dataset.l,t.dataset.w)}else{$('wp').classList.remove('on');openSheet()}};
+
+/* popup kata */
+function wordPop(l,w){const e=find(l,w),k=l!=='id',left=l===LA;wp={l,e,w};
+  const c=e&&CMAP[l+':'+e[0]],eq=c&&CONC[c][LA];
+  $('wp').innerHTML=e?'<b>'+esc(e[0])+'</b> '+(k&&e[1]?'<small>'+esc(e[1])+'</small> ':'')+(hj(e[0])?'<span class="hj">'+hj(e[0])+'</span>':'')+'<div>'+(left?esc(gl(l,e,LB)):esc(LANGS[LA].n)+': '+esc(eq||gl(l,e,LA)))+'</div><div class="row"><button data-a="say">🔊</button>'+(left?'<button data-a="add">+ Kartu</button>':'')+'<button data-a="open">Ayat</button><button data-a="x">Tutup</button></div>':'<b>'+esc(w)+'</b><div>Belum ada di kamus contoh.</div><div class="row"><button data-a="x">Tutup</button></div>';
+  $('wp').classList.add('on')}
+$('wp').onclick=e=>{const a=e.target.dataset.a;if(!a)return;
+  if(a==='say')say(wp.e[0],LANGS[wp.l].t);
+  if(a==='add')addCard(wp.l,wp.e);
+  if(a==='open')openSheet();
+  if(a!=='say'&&a!=='add')$('wp').classList.remove('on')};
+function addCard(l,e){const k=l+e[0];if(deck[k]){toast('Sudah ada di kartu');return}deck[k]={l,a:e[0],b:l!=='id'?e[1]:'',c:gl(l,e,LB),box:0,due:today()};save();toast('Ditambahkan ke kartu')}
+
+/* panel ayat */
+function openSheet(){$('tko').textContent=LANGS[LA].n;$('tid').textContent=LANGS[LB].n;$('si').textContent='🔊 '+LANGS[LB].n;$('sk').textContent='🔊 '+LANGS[LA].n;['ko','id','dict','cmp','ref'].forEach(x=>$('t'+x).setAttribute('aria-selected',x===tab));const v=BIBLE[cur];$('ref').textContent=v.ref;
+  if(tab==='dict')dict();else if(tab==='cmp')cmp();else if(tab==='ref')refs();else{const g=gnotes(v,tab==='ko'?LA:LB);
+    $('notes').innerHTML=gnote()+g.map(n=>'<div class="g"><h3>'+n.t+'</h3><p>'+n.e+'</p><ul>'+n.x.map(x=>'<li>'+x[0]+(x[1]?' <i>— '+x[1]+'</i>':'')+'</li>').join('')+'</ul></div>').join('')}
+  $('fav').textContent=prog.fav[v.ref]?'★ Tersimpan':'☆ Simpan';$('rd').textContent=prog.read[v.ref]?'✓ Sudah dibaca':'Tandai dibaca';
+  $('slow').textContent=S.slow?'🐢 Lambat':'🐇 Normal';$('note').value=prog.notes[v.ref]||'';$('sheet').classList.add('open')}
+function dict(){$('notes').innerHTML='<input class="q" id="q" type="search" placeholder="Cari kata (한국어 / Indonesia / arti)" value="'+esc(q)+'"><div id="dl"></div>';$('q').oninput=e=>{q=e.target.value;list()};list()}
+function list(){const t=q.trim().toLowerCase(),seen={};
+  const src=t?Object.values(VOCAB):[VOCAB[BIBLE[cur].ref]||{ko:[],id:[]}];rows=[];
+  src.forEach(a=>{(a[LA]||[]).forEach(x=>rows.push({l:LA,a:x[0],b:x.length>2?x[1]:'',c:gl(LA,x,LB),e:x}))});
+  rows=rows.filter(r=>{const k=r.l+r.a;if(seen[k])return false;seen[k]=1;return !t||(r.a+' '+r.b+' '+r.c+' '+hj(r.a)).toLowerCase().includes(t)});
+  $('dl').innerHTML=rows.length?rows.map((r,i)=>'<div class="w"><div class="a"><span class="tag">'+r.l.toUpperCase()+'</span>'+esc(r.a)+(r.b?'<small>'+esc(r.b)+'</small>':'')+(hj(r.a)?'<small>'+hj(r.a)+'</small>':'')+'</div><div class="c">'+esc(r.c)+' <button class="add" data-r="'+i+'">+</button></div></div>').join(''):'<p class="hint">Kata tidak ditemukan di kamus.</p>'}
+$('notes').onclick=e=>{const r=e.target.dataset.r,g=e.target.dataset.go;if(r!=null)addCard(rows[r].l,rows[r].e);if(g){const i=BIBLE.findIndex(b=>b.ref===g);if(i>=0){cur=i;$('sel').value=i;sel(i);openSheet()}}};
+function setTab(t){tab=t;['ko','id','dict','cmp','ref'].forEach(x=>$('t'+x).setAttribute('aria-selected',x===t));openSheet()}
+$('tko').onclick=()=>setTab('ko');$('tid').onclick=()=>setTab('id');$('tdict').onclick=()=>setTab('dict');$('tcmp').onclick=()=>setTab('cmp');$('tref').onclick=()=>setTab('ref');
+$('close').onclick=()=>$('sheet').classList.remove('open');
+$('sk').onclick=()=>say(txt(BIBLE[cur],LA),LANGS[LA].t);$('si').onclick=()=>say(txt(BIBLE[cur],LB),LANGS[LB].t);
+$('slow').onclick=()=>{S.slow=S.slow?0:1;save();openSheet()};
+$('fav').onclick=()=>{const r=BIBLE[cur].ref;prog.fav[r]=!prog.fav[r];save();render();openSheet()};
+$('rd').onclick=()=>{const r=BIBLE[cur].ref,k=today();if(prog.read[r]){delete prog.read[r];prog.days[k]=Math.max(0,(prog.days[k]||0)-1)}else{prog.read[r]=1;prog.days[k]=(prog.days[k]||0)+1}save();render();openSheet()};
+$('note').oninput=e=>{prog.notes[BIBLE[cur].ref]=e.target.value;save()};
+
+/* pengaturan */
+BIBLE.forEach((v,i)=>{const o=document.createElement('option');o.value=i;o.textContent=v.ref;$('sel').appendChild(o)});
+$('sel').onchange=e=>{cur=+e.target.value;sel(cur);document.querySelectorAll('.v')[cur].scrollIntoView({block:'center'})};
+function size(d){fs=Math.min(26,Math.max(13,fs+d));document.documentElement.style.setProperty('--fs',fs+'px');save()}
+$('minus').onclick=()=>size(-1);$('plus').onclick=()=>size(1);
+$('cHide').onclick=()=>{S.hide=(S.hide+1)%3;save();render()};
+$('cRom').onclick=()=>{if(!RL[LA]&&!RL[LB]){toast('Bahasa ini sudah memakai huruf Latin.');return}S.rom=(S.rom+1)%((LA==='ja'||LB==='ja')?3:2);save();render()};
+$('cEnd').onclick=()=>{S.end=S.end?0:1;save();render()};
+
+/* belajar: kartu, kuis, progres */
+function cards(){const due=Object.values(deck).filter(d=>d.due<=today()).sort((a,b)=>(a.t||0)-(b.t||0)),n=Object.keys(deck).length;
+  if(!due.length){fc=null;return '<p class="hint">'+(n?'Semua kartu hari ini selesai. Total '+n+' kartu.':'Belum ada kartu. Ketuk kata di ayat, lalu pilih "+ Kartu".')+'</p>'}
+  fc=due[0];return '<div class="card"><div class="big">'+esc(fc.a)+'</div>'+(showA?'<div>'+(fc.b?esc(fc.b)+'<br>':'')+esc(fc.c)+'</div><div class="row"><button data-a="no">Lupa</button><button data-a="yes">Ingat</button></div>':'<button data-a="show">Lihat jawaban</button>')+'<p class="hint">Tersisa '+due.length+' kartu</p></div>'}
+function newQuiz(){const P=['이','가','은','는','을','를','에','의'],it=[];
+  if(LA==='ko')BIBLE.forEach(v=>v.ko.split(' ').forEach(w=>{const m=w.match(/^(.{2,})(이|가|은|는|을|를|에|의)$/);if(m)it.push({q:'Isi partikel yang kosong:<br>'+esc(v.ko.replace(w,m[1]+'＿＿')),a:m[2],o:P})}));
+  const mean=x=>gl(LA,x,LB);VL[LA].forEach(x=>it.push({q:'Arti "'+esc(x[0])+'"?',a:mean(x),o:VL[LA].map(mean)}));VL[LA].forEach(x=>it.push({q:'Kata '+LANGS[LA].n+' untuk "'+esc(mean(x))+'"?',a:x[0],o:VL[LA].map(y=>y[0])}));
+  [].forEach(x=>it.push({q:'Padanan Korea untuk "'+esc(x[0])+'"?',a:x[1],o:IDV.map(y=>y[1])}));
+  Z={i:0,s:0,sel:null,it:shuf(it).slice(0,5).map(x=>({q:x.q,a:x.a,o:shuf([x.a,...shuf(x.o.filter(o=>o!==x.a)).slice(0,3)])}))}}
+function quiz(){if(!Z)newQuiz();if(Z.i>=Z.it.length)return '<div class="card"><div class="big">Skor '+Z.s+'/'+Z.it.length+'</div><button data-a="qn">Main lagi</button></div>';
+  const x=Z.it[Z.i];return '<div class="card"><p class="hint">'+(Z.i+1)+'/'+Z.it.length+'</p><p>'+x.q+'</p>'+x.o.map((o,k)=>'<button class="opt'+(Z.sel!==null?(o===x.a?' ok':k===Z.sel?' bad':''):'')+'" data-o="'+k+'">'+esc(o)+'</button>').join('')+(Z.sel!==null?'<button data-a="qx">Lanjut</button>':'')+'</div>'}
+function streak(){let n=0,d=new Date();if(!prog.days[dkey(d)])d.setDate(d.getDate()-1);while(prog.days[dkey(d)]>0){n++;d.setDate(d.getDate()-1)}return n}
+function progv(){const n=BIBLE.length,r=BIBLE.filter(v=>prog.read[v.ref]).length,t=prog.days[today()]||0,f=BIBLE.map((v,i)=>[v,i]).filter(x=>prog.fav[x[0].ref]);
+  return '<div class="card"><div class="big">'+r+'/'+n+' ayat dibaca</div><div class="bar"><i style="width:'+r/n*100+'%"></i></div><p>Rencana hari ini: '+t+' dari '+prog.target+' ayat</p><div class="bar"><i style="width:'+Math.min(100,t/prog.target*100)+'%"></i></div><div class="row"><button data-a="tm">Target −</button><button data-a="tp">Target +</button></div><p>🔥 Rangkaian: '+streak()+' hari</p></div><div class="card"><b>Ayat tersimpan</b>'+(f.length?f.map(x=>'<button data-go="'+x[1]+'">'+x[0].ref+'</button>').join(''):'<p class="hint">Belum ada. Ketuk ☆ Simpan di panel ayat.</p>')+'</div>'}
+function ov(){['cards','quiz','prog','ver'].forEach(t=>document.querySelector('#ovt [data-t='+t+']').setAttribute('aria-selected',t===ovt));
+  $('ovb').innerHTML=ovt==='cards'?cards():ovt==='quiz'?quiz():ovt==='ver'?ver():progv()}
+$('learn').onclick=()=>{$('ov').hidden=false;ov()};$('ovx').onclick=()=>{$('ov').hidden=true;render()};
+$('ovt').onclick=e=>{if(e.target.dataset.t){ovt=e.target.dataset.t;showA=false;ov()}};
+$('ovb').onclick=e=>{const a=e.target.dataset.a,o=e.target.dataset.o,g=e.target.dataset.go;
+  if(g!=null){cur=+g;$('ov').hidden=true;render();sel(cur);openSheet();return}
+  if(o!=null&&Z.sel===null){Z.sel=+o;if(Z.it[Z.i].o[+o]===Z.it[Z.i].a)Z.s++;ov();return}
+  if(!a)return;
+  if(a==='imp'){$('file').click();return}if(a==='nv'){newVer();return}if(a==='dv'){delVer(e.target.dataset.k);return}
+  if(a==='show')showA=true;
+  if(a==='yes'||a==='no'){fc.box=a==='yes'?Math.min(5,fc.box+1):0;fc.due=addDays(IV[fc.box]);fc.t=Date.now();showA=false;save()}
+  if(a==='qx'){Z.i++;Z.sel=null}if(a==='qn')newQuiz();
+  if(a==='tm')prog.target=Math.max(1,prog.target-1);if(a==='tp')prog.target++;
+  save();ov()};
+
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);d=Array.isArray(d)?d:[d];let n=0;d.forEach(x=>{if(!LANGS[x.lang]||!x.code||!x.name||typeof x.verses!=='object'||BUILTIN.some(b=>b.code===x.code))throw 0;UV=UV.filter(u=>!(u.lang===x.lang&&u.code===x.code));UV.push({lang:x.lang,code:String(x.code),name:String(x.name),verses:x.verses});n+=Object.keys(x.verses).filter(k=>BIBLE.some(v=>v.ref===k)).length});save();fillVer();render();ov();toast(n+' ayat cocok dengan data aplikasi')}catch(err){toast('Format file tidak sesuai')}};r.readAsText(f);e.target.value=''};
+document.documentElement.style.setProperty('--fs',fs+'px');
+fillLang();fillVer();render();initUI();
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
