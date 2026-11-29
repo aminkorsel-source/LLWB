@@ -48,7 +48,7 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-o
 .chips{display:flex;gap:6px;overflow-x:auto;width:100%;padding-bottom:2px}.chips button{white-space:nowrap;font-size:13px;padding:6px 9px}
 .vod{margin:10px 12px;padding:12px;background:var(--accbg);border-radius:10px;font-size:15px;line-height:1.55}.vod small{display:block;color:var(--mute);margin:4px 0}
 .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.t{cursor:pointer}.t.hit{border-bottom:1px dotted var(--acc)}u.end{text-decoration:none;color:var(--acc);font-weight:700}
+.t{cursor:pointer;border-bottom:1px dotted var(--acc)}u.end{text-decoration:none;color:var(--acc);font-weight:700}
 .rom{font-size:.72em;color:var(--mute);font-family:system-ui,sans-serif;line-height:1.4}
 .hide-id .v:not(.rev) .id,.hide-ko .v:not(.rev) .ko{filter:blur(7px)}
 .v.rd{border-left:4px solid var(--acc)}
@@ -468,8 +468,8 @@ function list(){const t=q.trim().toLowerCase(),seen={};
   const src=t?Object.values(VOCAB):[VOCAB[BIBLE[cur].ref]||{ko:[],id:[]}];rows=[];
   src.forEach(a=>{(a[LA]||[]).forEach(x=>rows.push({l:LA,a:x[0],b:x.length>2?x[1]:'',c:gl(LA,x,LB),e:x}))});
   rows=rows.filter(r=>{const k=r.l+r.a;if(seen[k])return false;seen[k]=1;return !t||(r.a+' '+r.b+' '+r.c+' '+hj(r.a)).toLowerCase().includes(t)});
-  $('dl').innerHTML=rows.length?rows.map((r,i)=>'<div class="w"><div class="a"><span class="tag">'+r.l.toUpperCase()+'</span>'+esc(r.a)+(r.b?'<small>'+esc(r.b)+'</small>':'')+(hj(r.a)?'<small>'+hj(r.a)+'</small>':'')+'</div><div class="c">'+esc(r.c)+' <button class="add" data-r="'+i+'">+</button></div></div>').join(''):'<p class="hint">Kata tidak ditemukan di kamus.</p>'}
-$('notes').onclick=e=>{const r=e.target.dataset.r,g=e.target.dataset.go;if(r!=null)addCard(rows[r].l,rows[r].e);if(g){const i=BIBLE.findIndex(b=>b.ref===g);if(i>=0){go(i);openSheet()}}};
+  $('dl').innerHTML=rows.length?rows.map((r,i)=>'<div class="w"><div class="a"><span class="tag">'+r.l.toUpperCase()+'</span>'+esc(r.a)+(r.b?'<small>'+esc(r.b)+'</small>':'')+(hj(r.a)?'<small>'+hj(r.a)+'</small>':'')+'</div><div class="c">'+esc(r.c)+' <button class="add" data-r="'+i+'">+</button></div></div>').join(''):(t?'<p class="hint">Kata tidak ditemukan di kamus.</p>':'');if(!rows.length&&!t)autoList()}
+$('notes').onclick=e=>{const aw=e.target.dataset.aw;if(aw!=null){const w=AW[aw],m=AM[aw];if(!m||m[0]==='(')toast('Arti belum ditemukan');else{const k=LA+w;if(deck[k])toast('Sudah ada di kartu');else{deck[k]={l:LA,a:w,b:LA==='ko'?rom(w):'',c:m,box:0,due:today()};save();toast('Ditambahkan ke kartu')}}return}const r=e.target.dataset.r,g=e.target.dataset.go;if(r!=null)addCard(rows[r].l,rows[r].e);if(g){const i=BIBLE.findIndex(b=>b.ref===g);if(i>=0){go(i);openSheet()}}};
 function setTab(t){tab=t;['ko','id','gram','dict','cmp','ref'].forEach(x=>$('t'+x).setAttribute('aria-selected',x===t));openSheet()}
 $('tko').onclick=()=>setTab('ko');$('tid').onclick=()=>setTab('id');$('tgram').onclick=()=>setTab('gram');$('tdict').onclick=()=>setTab('dict');$('tcmp').onclick=()=>setTab('cmp');$('tref').onclick=()=>setTab('ref');
 $('close').onclick=()=>$('sheet').classList.remove('open');
@@ -586,6 +586,12 @@ id:[
 ['-kan — menyebabkan',/^(?!bukan|ikan)[a-z]{4,}kan$/,'Akhiran -kan: membuat sesuatu terjadi / untuk orang lain.',[['Ibu membacakan cerita.','엄마가 이야기를 읽어 줘요.']]]]};
 function autoGram(l,t){const tk=String(t||'').toLowerCase().split(/\s+/).map(x=>x.replace(/[.,;:!?¿¡«»“”"'()\[\]]/g,'')).filter(Boolean);return(GR[l]||[]).map(r=>{const f=[...new Set(tk.filter(w=>r[1].test(w)))];return f.length?{t:r[0],e:r[2],x:r[3],f:f.slice(0,6).join(', ')}:null}).filter(Boolean)}
 function gram(){const v=BIBLE[cur];let h='';[LA,LB].forEach(l=>{const own=gnotes(v,l),seen=new Set(own.map(n=>n.t)),all=own.concat(autoGram(l,txt(v,l)).filter(n=>!seen.has(n.t)));h+='<div class="g"><h3>'+LANGS[l].n+'</h3>'+(all.map(n=>'<div class="g"><h3>'+n.t+'</h3><p>'+n.e+'</p>'+(n.f?'<p class="hint">Ditemukan: '+esc(n.f)+'</p>':'')+'<ul>'+n.x.map(x=>'<li>'+x[0]+(x[1]?' <i>— '+x[1]+'</i>':'')+'</li>').join('')+'</ul></div>').join('')||'<p class="hint">Catatan tata bahasa otomatis tersedia untuk Korea dan Indonesia. Ketuk kata di ayat untuk melihat artinya.</p>')+'</div>'});$('notes').innerHTML=h}
+
+let AW=[],AM=[];
+function autoList(){const v=BIBLE[cur],ref=v.ref,seen={},ws=[];AW=ws;AM=[];String(txt(v,LA)||'').split(/\s+/).forEach(x=>{x=x.replace(/[.,;:!?¿¡«»“”"'()\[\]]/g,'');if(x&&!seen[x]){seen[x]=1;ws.push(x)}});
+ if(!ws.length){$('dl').innerHTML='<p class="hint">Teks ayat belum dimuat.</p>';return}
+ $('dl').innerHTML='<p class="hint">Arti dicari otomatis untuk semua kata ayat ini (butuh internet).</p>'+ws.map((w,i)=>'<div class="w"><div class="a"><span class="tag">'+LA.toUpperCase()+'</span>'+esc(w)+(LA==='ko'?'<small>'+esc(rom(w))+'</small>':'')+'</div><div class="c"><span id="al'+i+'">…</span> <button class="add" data-aw="'+i+'">+</button></div></div>').join('');
+ (async()=>{for(let i=0;i<ws.length;i++){if(BIBLE[cur].ref!==ref||tab!=='dict')return;const w=ws[i],q=LA==='ko'&&w.length>2?w.replace(PKO,''):w;let m='';try{m=await mt(q||w,GLC[LA],GLC[LB])}catch(e){m='(perlu internet)'}const el=$('al'+i);if(el)el.textContent=m||'—';AM[i]=m}})()}
 function impFile(fn,s){s=s.replace(/^\uFEFF/,'');let jd=null,o=[];
  if(/^\s*[\[{]/.test(s)){try{jd=JSON.parse(s)}catch(e){toast('File .json rusak (bukan JSON yang valid)');return}}
  if(jd){const a=Array.isArray(jd)?jd:[jd];if(a.length&&a.every(x=>x&&x.lang&&x.code&&x.name&&x.verses&&typeof x.verses==='object'&&!Array.isArray(x.verses))){if(a.some(x=>!LANGS[x.lang]||BUILTIN.some(b=>b.code===x.code))){toast('Format file tidak sesuai');return}let n=0;a.forEach(x=>{regUV(x.lang,x.code,x.name,x.verses);n+=Object.keys(x.verses).length});done(n,a[0].name);return}jrows(jd,o)}
