@@ -77,7 +77,7 @@ textarea.q{margin-top:10px}
 <div class="cols"><span id="cK"></span><span id="cI"></span></div>
 <p class="hint">Ketuk kata untuk artinya, atau ayat untuk tata bahasa. Offline.</p>
 <main id="list"></main>
-<p class="status">Data contoh: 3 ayat. Alkitab lengkap: Belajar › Versi › Impor file .json. Data tersimpan di perangkat ini.</p>
+<p class="status">Versi Alkitab dimuat dari folder bibles/ di GitHub. Pilih versi di menu atas.</p>
 
 <section id="sheet" aria-live="polite">
   <div class="top"><span class="ref" id="ref"></span><button id="close">Tutup</button></div>
@@ -214,23 +214,23 @@ function words(text,l){if(l==='ja'||l==='zh'){const ws=VL[l].map(x=>x[0]).sort((
 function say(t,l){if(!('speechSynthesis' in window)){toast('Suara tidak tersedia di perangkat ini');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=l;u.rate=S.slow?.6:.95;speechSynthesis.speak(u)}
 
 /* versi Alkitab */
-const BUILTIN=[{lang:'ko',code:'KRV',name:'개역한글 (1961)',base:1},{lang:'en',code:'KJV',name:'King James Version',base:1},{lang:'ja',code:'文語訳',name:'文語訳 (1887/1917)',base:1},{lang:'zh',code:'和合本',name:'和合本 (1919)',base:1},{lang:'es',code:'RV1909',name:'Reina-Valera 1909',base:1},{lang:'fr',code:'LSG',name:'Louis Segond 1910',base:1},{lang:'tl',code:'ADB',name:'Ang Dating Biblia (1905)',base:1},{lang:'id',code:'TL',name:'Terjemahan Lama (1912)',base:1}];
+const BUILTIN=[];
 const vers=l=>BUILTIN.filter(b=>b.lang===l).concat(UV.filter(u=>u.lang===l));
-const cvr=l=>vers(l).find(x=>x.code===S.vv[l])||vers(l)[0];
+const NV={},NONE=l=>NV[l]||(NV[l]={lang:l,code:'—',name:'(belum ada versi)',verses:{}}),cvr=l=>vers(l).find(x=>x.code===S.vv[l])||vers(l)[0]||NONE(l);
 function txt(v,l){const x=cvr(l);return x.base?v[l]:(x.verses[v.ref]||'')}
 function show(v,l){const t=txt(v,l);return t?words(t,l):'<i class="mute">(belum diisi — ketuk ayat lalu ✎ Teks)</i>'}
 function fillLang(){const mk=(id,c)=>{const e=$(id);e.innerHTML=Object.keys(LANGS).map(l=>'<option value="'+l+'">'+LANGS[l].n+'</option>').join('');e.value=c;return e};
   mk('vLa',LA).onchange=e=>{const v=e.target.value;if(v===LB)LB=S.lb=LA;LA=S.la=v;chg()};
   mk('vLb',LB).onchange=e=>{const v=e.target.value;if(v===LA)LA=S.la=LB;LB=S.lb=v;chg()};
   $('swap').onclick=()=>{[LA,LB]=[LB,LA];S.la=LA;S.lb=LB;chg()}}
-function chg(){Z=null;q='';save();fillLang();fillVer();render()}
-function fillVer(){[[LA,'vKo'],[LB,'vId']].forEach(([l,el])=>{const sl=$(el);sl.innerHTML=vers(l).map(x=>'<option value="'+esc(x.code)+'">'+l.toUpperCase()+': '+esc(x.code)+'</option>').join('');sl.value=cvr(l).code;sl.onchange=e=>{S.vv[l]=e.target.value;save();render()}})}
+function chg(){Z=null;q='';save();fillLang();fillVer();render();ensureCur()}
+function fillVer(){[[LA,'vKo'],[LB,'vId']].forEach(([l,el])=>{const sl=$(el);sl.innerHTML=vers(l).map(x=>'<option value="'+esc(x.code)+'">'+l.toUpperCase()+': '+esc(x.code)+'</option>').join('');sl.value=cvr(l).code;sl.onchange=e=>{S.vv[l]=e.target.value;save();render();ensureCur()}})}
 function gnote(){const t=tab==='ko'?LA:LB;return '<p class="hint">'+(EL()==='id'?'Penjelasan dalam bahasa Indonesia.':'Penjelasan dalam bahasa Inggris.')+'</p>'+(!cvr(t).base?'<p class="hint">Penjelasan mengacu pada teks versi bawaan.</p>':'')}
 function cmp(){const v=BIBLE[cur];$('notes').innerHTML=[LA,LB].map(l=>'<div class="g"><h3>'+LANGS[l].n+'</h3>'+vers(l).map(x=>{const t=x.base?v[l]:(x.verses[v.ref]||'');return '<p><b>'+esc(x.code)+'</b> '+(t?esc(t):'<i class="mute">(belum diisi)</i>')+'</p>'}).join('')+'</div>').join('')}
-$('ed').onclick=()=>{const r=BIBLE[cur].ref;let n=0;[LA,LB].forEach(l=>{const u=cvr(l);if(!u.base){n++;const t=prompt('Teks '+u.name+' untuk '+r,u.verses[r]||'');if(t!==null)u.verses[r]=t.trim()}});if(!n){toast('Pilih versi buatan sendiri dulu (Belajar > Versi)');return}save();render();openSheet()};
+$('ed').onclick=()=>{const r=BIBLE[cur].ref;let n=0;[LA,LB].forEach(l=>{const u=cvr(l);if(!u.base&&!u.repo){n++;const t=prompt('Teks '+u.name+' untuk '+r,u.verses[r]||'');if(t!==null)u.verses[r]=t.trim()}});if(!n){toast('Pilih versi buatan sendiri dulu (Belajar > Versi)');return}save();render();openSheet()};
 function newVer(){const l=(prompt('Kode bahasa (id, ko, en, ja, zh, es, fr, tl)?')||'').trim();if(!LANGS[l])return;const c=(prompt('Kode singkat (contoh: BIS)')||'').trim(),n=(prompt('Nama versi')||'').trim();if(!c||!n||BUILTIN.some(b=>b.code===c)||UV.some(u=>u.lang===l&&u.code===c)){toast('Kode kosong atau sudah dipakai');return}UV.push({lang:l,code:c,name:n,verses:{}});save();fillVer();ov()}
 function delVer(i){if(!confirm('Hapus versi ini beserta teksnya?'))return;UV.splice(+i,1);save();fillVer();render();ov()}
-function ver(){return '<div class="card"><b>Versi terpasang</b>'+BUILTIN.concat(UV).map((x,i)=>'<div class="w"><div class="a">'+esc(x.name)+'<small>'+x.lang.toUpperCase()+' · '+esc(x.code)+'</small></div><div class="c">'+(x.base?'bawaan':Object.keys(x.verses).length+' ayat <button data-a="dv" data-k="'+(i-BUILTIN.length)+'">Hapus</button>')+'</div></div>').join('')+'<div class="row"><button data-a="imp">📥 Impor file .json</button><button data-a="nv">+ Versi kosong</button></div></div>'+
+function ver(){return '<div class="card"><b>Versi terpasang</b>'+BUILTIN.concat(UV).map((x,i)=>'<div class="w"><div class="a">'+esc(x.name)+'<small>'+x.lang.toUpperCase()+' · '+esc(x.code)+'</small></div><div class="c">'+(x.base||x.repo?(x.repo?'dari GitHub':'bawaan'):Object.keys(x.verses).length+' ayat <button data-a="dv" data-k="'+(i-BUILTIN.length)+'">Hapus</button>')+'</div></div>').join('')+'<div class="row"><button data-a="imp">📥 Impor file .json</button><button data-a="nv">+ Versi kosong</button></div></div>'+
 '<div class="card"><b>Format file impor</b><pre>{"lang":"id","code":"BIS","name":"Nama versi","verses":{"Yohanes 3:16":"teks ayat...","Mazmur 23:1":"teks ayat..."}}</pre><p class="hint">Kunci ayat harus sama dengan nama ayat di aplikasi.</p></div>'+
 '<div class="card"><b>Format yang bisa diimpor</b><p class="hint">.xml (Zefania / OSIS), .csv, .txt, atau .json. Bahasa dikenali otomatis; nama versi diambil dari nama file.</p></div>'+
 '<div class="card"><b>Soal lisensi</b><p class="hint">Versi bawaan dianggap domain publik (tetap periksa). Versi modern biasanya berhak cipta: impor hanya jika Anda berhak, dan jangan dirilis publik tanpa izin.</p></div>'}
@@ -421,7 +421,7 @@ function gnotes(v,l){const a=v['g'+l]||[];if(EL()==='id')return a;const en=(GEN[
 const BK='Kejadian,Keluaran,Imamat,Bilangan,Ulangan,Yosua,Hakim-hakim,Rut,1 Samuel,2 Samuel,1 Raja-raja,2 Raja-raja,1 Tawarikh,2 Tawarikh,Ezra,Nehemia,Ester,Ayub,Mazmur,Amsal,Pengkhotbah,Kidung Agung,Yesaya,Yeremia,Ratapan,Yehezkiel,Daniel,Hosea,Yoel,Amos,Obaja,Yunus,Mikha,Nahum,Habakuk,Zefanya,Hagai,Zakharia,Maleakhi,Matius,Markus,Lukas,Yohanes,Kisah Para Rasul,Roma,1 Korintus,2 Korintus,Galatia,Efesus,Filipi,Kolose,1 Tesalonika,2 Tesalonika,1 Timotius,2 Timotius,Titus,Filemon,Ibrani,Yakobus,1 Petrus,2 Petrus,1 Yohanes,2 Yohanes,3 Yohanes,Yudas,Wahyu'.split(',');
 const BIG=()=>BIBLE.length>200,chap=r=>r.replace(/:\d+$/,'');
 function ord(r){const m=r.match(/^(.*) (\d+):(\d+)/);if(!m)return[999,0,0];const b=BK.indexOf(m[1]);return[b<0?999:b,+m[2],+m[3]]}
-function addRefs(){const s=new Set(BIBLE.map(b=>b.ref)),R=BIBLE[cur]&&BIBLE[cur].ref;let n=0;UV.forEach(u=>Object.keys(u.verses).forEach(r=>{if(!s.has(r)){s.add(r);n++;BIBLE.push({ref:r,ko:'',id:'',gko:[],gid:[]})}}));if(n){BIBLE.sort((a,b)=>{const x=ord(a.ref),y=ord(b.ref);return x[0]-y[0]||x[1]-y[1]||x[2]-y[2]});cur=Math.max(0,BIBLE.findIndex(b=>b.ref===R))}}
+function addRefs(){const s=new Set(BIBLE.map(b=>b.ref)),R=BIBLE[cur]&&BIBLE[cur].ref;let n=0;BUILTIN.concat(UV).forEach(u=>Object.keys(u.verses||{}).forEach(r=>{if(!s.has(r)){s.add(r);n++;BIBLE.push({ref:r,ko:'',id:'',gko:[],gid:[]})}}));if(n){BIBLE.sort((a,b)=>{const x=ord(a.ref),y=ord(b.ref);return x[0]-y[0]||x[1]-y[1]||x[2]-y[2]});cur=Math.max(0,BIBLE.findIndex(b=>b.ref===R))}}
 function fillSel(){const e=$('sel');e.innerHTML='';const big=BIG();let p='';BIBLE.forEach((v,i)=>{const c=chap(v.ref);if(big){if(c===p)return;p=c}const o=document.createElement('option');o.value=i;o.textContent=big?c:v.ref;e.appendChild(o)});syncSel()}
 function syncSel(){const e=$('sel');if(e&&BIBLE[cur])e.value=BIG()?BIBLE.findIndex(b=>chap(b.ref)===chap(BIBLE[cur].ref)):cur}
 function go(i){cur=i;render();syncSel()}
@@ -536,6 +536,13 @@ function trows(s,o){s.split(/\r?\n/).forEach(l=>{if(!l.trim())return;let m=l.mat
 function guessLang(o){const t=o.slice(0,300).map(r=>r[3]).join(''),n=t.length||1,c=re=>(t.match(re)||[]).length;if(c(/[\uAC00-\uD7A3]/g)/n>.2)return'ko';if(c(/[\u3040-\u30FF]/g)/n>.1)return'ja';if(c(/[\u4E00-\u9FFF]/g)/n>.2)return'zh';return''}
 function regUV(lang,code,name,verses){UV=UV.filter(u=>!(u.lang===lang&&u.code===String(code)));UV.push({lang,code:String(code),name:String(name),verses});S.vv[lang]=String(code)}
 function done(n,name){addRefs();save();fillVer();fillSel();render();ov();toast(n+' ayat diimpor: '+name)}
+
+/* ===== Versi dari folder bibles/ di GitHub (otomatis) ===== */
+function pRows(s){s=s.replace(/^\uFEFF/,'');const o=[];let jd=null;if(/^\s*[\[{]/.test(s)){try{jd=JSON.parse(s)}catch(e){return o}}if(jd)jrows(jd,o);else if(/^\s*</.test(s))xrows(s,o);else trows(s,o);return o}
+function ensureCur(){[LA,LB].forEach(l=>{const x=cvr(l);if(x&&x.repo)ensure(x)})}
+async function ensure(x){if(x.loaded||x.busy)return;x.busy=1;try{const k='bib:'+x.file+':'+(x.sha||'');let vs=await idbGet(k);if(!vs||typeof vs!=='object'||!Object.keys(vs).length){toast('Memuat '+x.name+'…');const r=await fetch('bibles/'+encodeURIComponent(x.file));if(!r.ok)throw 0;const o=pRows(await r.text());if(!o.length)throw 0;vs={};o.forEach(r=>{vs[BK[r[0]]+' '+r[1]+':'+r[2]]=String(r[3]).replace(/\s+/g,' ').trim()});idbSet(k,vs)}x.verses=vs;x.loaded=1;addRefs();fillSel();render()}catch(e){toast('Gagal memuat '+x.name+' (format file?)')}x.busy=0}
+async function listRepo(){let names=LS.g('rl',null);try{const ow=location.hostname.split('.')[0],rp=location.pathname.split('/')[1],r=await fetch('https://api.github.com/repos/'+ow+'/'+rp+'/contents/bibles');if(!r.ok)throw 0;names=(await r.json()).filter(f=>f.type==='file'&&/\.(xml|json|csv|tsv|txt)$/i.test(f.name)&&!/^(index|list)\.json$/i.test(f.name)).map(f=>({n:f.name,s:f.sha}));LS.s('rl',names)}catch(e){try{const r=await fetch('bibles/list.json');if(r.ok)names=await r.json()}catch(e2){}}return names||[]}
+async function initRepo(){const names=await listRepo();names.forEach(f=>{const n=typeof f==='string'?f:f.n,sha=typeof f==='string'?'':f.s;if(BUILTIN.some(x=>x.file===n))return;const b=n.replace(/\.[^.]+$/,''),m=b.match(/^([a-z]{2})[_-](.+)$/i),ok=m&&LANGS[m[1].toLowerCase()],lang=ok?m[1].toLowerCase():(/[\uAC00-\uD7A3]/.test(b)?'ko':'id'),rest=ok?m[2]:b;BUILTIN.push({lang,code:rest.split('_')[0]||rest,name:rest.replace(/_/g,' '),repo:1,file:n,sha,verses:{}})});fillVer();ensureCur()}
 function impFile(fn,s){s=s.replace(/^\uFEFF/,'');let jd=null,o=[];
  if(/^\s*[\[{]/.test(s)){try{jd=JSON.parse(s)}catch(e){toast('File .json rusak (bukan JSON yang valid)');return}}
  if(jd){const a=Array.isArray(jd)?jd:[jd];if(a.length&&a.every(x=>x&&x.lang&&x.code&&x.name&&x.verses&&typeof x.verses==='object'&&!Array.isArray(x.verses))){if(a.some(x=>!LANGS[x.lang]||BUILTIN.some(b=>b.code===x.code))){toast('Format file tidak sesuai');return}let n=0;a.forEach(x=>{regUV(x.lang,x.code,x.name,x.verses);n+=Object.keys(x.verses).length});done(n,a[0].name);return}jrows(jd,o)}
@@ -546,7 +553,7 @@ function impFile(fn,s){s=s.replace(/^\uFEFF/,'');let jd=null,o=[];
  const vs={};o.forEach(r=>{vs[BK[r[0]]+' '+r[1]+':'+r[2]]=String(r[3]).replace(/\s+/g,' ').trim()});regUV(lang,code,name,vs);done(Object.keys(vs).length,name)}
 $('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>{try{impFile(f.name,String(r.result))}catch(err){toast('Gagal membaca file ini')}};r.readAsText(f)};
 document.documentElement.style.setProperty('--fs',fs+'px');
-addRefs();fillLang();fillVer();fillSel();render();initUI();loadUV();
+addRefs();fillLang();fillVer();fillSel();render();initUI();loadUV();initRepo();
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
