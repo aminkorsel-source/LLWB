@@ -68,7 +68,7 @@ textarea.q{margin-top:10px}
 </head>
 <body>
 <header>
-  <select id="sel" aria-label="Pilih ayat"></select>
+  <select id="sel" aria-label="Pilih kitab"></select><select id="selc" aria-label="Pilih pasal" hidden></select>
   <button id="minus" aria-label="Perkecil huruf">A−</button>
   <button id="plus" aria-label="Perbesar huruf">A+</button>
   <div class="chips"><select id="vUi" aria-label="Interface language"></select><select id="vLa" aria-label="Language studied"></select><button id="swap" aria-label="Swap">⇄</button><select id="vLb" aria-label="Reference language"></select><select id="vKo" aria-label="Versi Korea"></select><select id="vId" aria-label="Versi Indonesia"></select><button id="learn">📚 Belajar</button><button id="cHide"></button><button id="cRom"></button><button id="cEnd"></button></div>
@@ -422,8 +422,9 @@ const BK='Kejadian,Keluaran,Imamat,Bilangan,Ulangan,Yosua,Hakim-hakim,Rut,1 Samu
 const BIG=()=>BIBLE.length>200,chap=r=>r.replace(/:\d+$/,'');
 function ord(r){const m=r.match(/^(.*) (\d+):(\d+)/);if(!m)return[999,0,0];const b=BK.indexOf(m[1]);return[b<0?999:b,+m[2],+m[3]]}
 function addRefs(){const s=new Set(BIBLE.map(b=>b.ref)),R=BIBLE[cur]&&BIBLE[cur].ref;let n=0;BUILTIN.concat(UV).forEach(u=>Object.keys(u.verses||{}).forEach(r=>{if(!s.has(r)){s.add(r);n++;BIBLE.push({ref:r,ko:'',id:'',gko:[],gid:[]})}}));if(n){BIBLE.sort((a,b)=>{const x=ord(a.ref),y=ord(b.ref);return x[0]-y[0]||x[1]-y[1]||x[2]-y[2]});cur=Math.max(0,BIBLE.findIndex(b=>b.ref===R))}}
-function fillSel(){const e=$('sel');e.innerHTML='';const big=BIG();let p='';BIBLE.forEach((v,i)=>{const c=chap(v.ref);if(big){if(c===p)return;p=c}const o=document.createElement('option');o.value=i;o.textContent=big?c:v.ref;e.appendChild(o)});syncSel()}
-function syncSel(){const e=$('sel');if(e&&BIBLE[cur])e.value=BIG()?BIBLE.findIndex(b=>chap(b.ref)===chap(BIBLE[cur].ref)):cur}
+const bk=r=>r.replace(/ \d+:\d+$/,'');
+function fillSel(){const e=$('sel');e.innerHTML='';const big=BIG();let p='';BIBLE.forEach((v,i)=>{const k=big?bk(v.ref):v.ref;if(big){if(k===p)return;p=k}const o=document.createElement('option');o.value=i;o.textContent=k;e.appendChild(o)});$('selc').hidden=!big;syncSel()}
+function syncSel(){const e=$('sel'),c=$('selc');if(!e||!BIBLE[cur])return;if(!BIG()){e.value=cur;return}const B=bk(BIBLE[cur].ref);e.value=BIBLE.findIndex(b=>bk(b.ref)===B);c.innerHTML='';let p='';BIBLE.forEach((v,i)=>{if(bk(v.ref)!==B)return;const ch=chap(v.ref);if(ch===p)return;p=ch;const o=document.createElement('option');o.value=i;o.textContent='Pasal '+ch.split(' ').pop();c.appendChild(o)});c.value=BIBLE.findIndex(b=>chap(b.ref)===chap(BIBLE[cur].ref))}
 function go(i){cur=i;render();syncSel()}
 function loadUV(){idbGet('uv').then(v=>{if(!(Array.isArray(v)&&v.length))v=LS.g('uv',[]);if(Array.isArray(v)&&v.length){UV=v;addRefs();fillVer();fillSel();render()}}).finally(()=>{UVL=true})}
 function sel(i){document.querySelectorAll('.v').forEach(e=>e.classList.toggle('on',+e.dataset.i===i))}
@@ -478,7 +479,7 @@ $('rd').onclick=()=>{const r=BIBLE[cur].ref,k=today();if(prog.read[r]){delete pr
 $('note').oninput=e=>{prog.notes[BIBLE[cur].ref]=e.target.value;save()};
 
 /* pengaturan */
-$('sel').onchange=e=>{go(+e.target.value);const o=document.querySelector('.v.on');if(o)o.scrollIntoView({block:'center'})};
+$('sel').onchange=$('selc').onchange=e=>{go(+e.target.value);const o=document.querySelector('.v.on');if(o)o.scrollIntoView({block:'center'})};
 function size(d){fs=Math.min(26,Math.max(13,fs+d));document.documentElement.style.setProperty('--fs',fs+'px');save()}
 $('minus').onclick=()=>size(-1);$('plus').onclick=()=>size(1);
 $('cHide').onclick=()=>{S.hide=(S.hide+1)%3;save();render()};
